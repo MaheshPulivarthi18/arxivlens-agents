@@ -1,0 +1,24 @@
+$ bash -c for f in tests/test_m0.py tests/test_verify.py internal/query/rag_test.go; do echo "== $f"; diff <(git show 4b696a5:$f | grep -oE '^def test_[a-z0-9_]+|^func Test[A-Za-z0-9_]+' | sort) <(git show HEAD:$f | grep -oE '^def test_[a-z0-9_]+|^func Test[A-Za-z0-9_]+' | sort) && echo '(same)'; done; echo; echo '== test_m0.py / test_verify.py lines changed in tests other than the replaced/added ones:'; git diff -U0 4b696a5 HEAD -- tests/ | grep -E '^@@' 
+== tests/test_m0.py
+9a10
+> def test_rerank_load_models_partial_failure_leaves_no_cross_encoder
+== tests/test_verify.py
+14d13
+< def test_rerank_bi_encoder_fallback_is_not_serialized_behind_an_in_flight_ingest
+15a15
+> def test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback
+== internal/query/rag_test.go
+(same)
+
+== test_m0.py / test_verify.py lines changed in tests other than the replaced/added ones:
+@@ -245,0 +246 @@ def _patch_load_models(monkeypatch, api, reranker_load_error=None):
+@@ -327 +328 @@ def test_rerank_load_models_returns_early_when_cross_encoder_fails(monkeypatch,
+@@ -330 +331,16 @@ def test_rerank_load_models_returns_early_when_cross_encoder_fails(monkeypatch,
+@@ -393 +393 @@ class _NoEmbedder:
+@@ -417,8 +417,5 @@ def test_rerank_cross_encoder_is_not_serialized_behind_an_in_flight_ingest(inges
+@@ -426,4 +423 @@ def test_rerank_bi_encoder_fallback_is_not_serialized_behind_an_in_flight_ingest
+@@ -432 +426 @@ def test_rerank_bi_encoder_fallback_is_not_serialized_behind_an_in_flight_ingest
+@@ -434,3 +428,3 @@ def test_rerank_bi_encoder_fallback_is_not_serialized_behind_an_in_flight_ingest
+@@ -438,5 +432,4 @@ def test_rerank_bi_encoder_fallback_is_not_serialized_behind_an_in_flight_ingest
+
+[exit code 0]

@@ -1,0 +1,25 @@
+$ bash -c rm -rf /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/pymut; python3 -I /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/tools/py_mutate.py /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/apptree /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/pymut /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/api_4b696a5.py
+BASE (b604baf api.py): rc=0 11 passed in 0.07s
+NC (4b696a5 api.py, r2 tests): rc=1 5 failed, 6 passed in 0.13s
+      failing: test_rerank_load_models_partial_failure_leaves_no_cross_encoder, test_rerank_load_models_returns_early_when_cross_encoder_fails, test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback[False-False], test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback[False-True], test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback[True-False]
+A1 KILLED    503 moved inside the try (becomes a 500)
+      by: test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback[False-False], test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback[False-True], test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback[True-False]
+A2 KILLED    model+tokenizer reset removed on failed load
+      by: test_rerank_load_models_partial_failure_leaves_no_cross_encoder
+A2b KILLED    reset only the model
+      by: test_rerank_load_models_partial_failure_leaves_no_cross_encoder
+A2c KILLED    reset only the tokenizer
+      by: test_rerank_load_models_partial_failure_leaves_no_cross_encoder
+A3 KILLED    no cross-encoder -> 200 with empty scores
+      by: test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback[False-False], test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback[False-True], test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback[True-False]
+A4 KILLED    guard 'or' -> 'and' (half-loaded pair passes)
+      by: test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback[False-True], test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback[True-False]
+A5 KILLED    503 guard before the empty-passages return
+      by: test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback[False-False], test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback[False-True], test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback[True-False]
+A6 KILLED    bi-encoder fallback restored instead of 503
+      by: test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback[False-False], test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback[False-True], test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback[True-False]
+A7 KILLED    status 503 -> 500
+      by: test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback[False-False], test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback[False-True], test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback[True-False]
+killed 9/9
+
+[exit code 0]

@@ -1,0 +1,20 @@
+$ bash -c gh api repos/MaheshPulivarthi18/ArxivLens/actions/runs/46261081886 --jq '"run \(.id) \(.head_sha) \(.event) status=\(.status) conclusion=\(.conclusion)"'; gh api repos/MaheshPulivarthi18/ArxivLens/actions/runs/46261081886/jobs --jq '.jobs[] | .steps[] | "  \(.number) \(.name) | \(.status) \(.conclusion)"' | sed -n 8,20p; gh api repos/MaheshPulivarthi18/ArxivLens/actions/runs/46256581005 --jq '"stale run 46256581005 (4b696a5): \(.status) \(.conclusion)"'; gh api repos/MaheshPulivarthi18/ArxivLens/actions/runs/46161068211 --jq '"baseline nightly 46161068211 \(.head_sha[0:7]) \(.event) \(.conclusion)"'; date -u
+run 46261081886 b604baf1bd020ceb2ecd7ee9ad4f6f15339986c5 workflow_dispatch status=in_progress conclusion=null
+  8 Pre-fetch models (offline on a cache hit, so a missing file fails instead of downloading) | completed success
+  9 Save Hugging Face models (before any container writes) | completed skipped
+  10 Build Go CLI, make stack-up, migrate | completed success
+  11 Restore arXiv replay store | completed success
+  12 Prefetch arXiv responses into the replay store | completed success
+  13 Save arXiv replay store | completed skipped
+  14 Start the arXiv replay proxy (replay-only) | completed success
+  15 Start the query service on the host | completed success
+  16 Self-test: eval-seed fails on an unreachable API (no arXiv request) | in_progress null
+  17 make eval-seed (31 corpus IDs, arXiv replayed from the cache) | pending null
+  18 Machine profile | pending null
+  19 make eval | pending null
+  20 Upload eval results | pending null
+stale run 46256581005 (4b696a5): completed cancelled
+baseline nightly 46161068211 213416b schedule success
+Sun Nov 29 12:18:50 UTC 2026
+
+[exit code 0]

@@ -1,0 +1,16 @@
+$ bash -c rm -rf /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/pyh && python3 -I /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/tools/py_harness.py /root/wt/qa-B-ASK-r2 /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/pyh && cd /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/pyh && python3 -m pytest -v -p no:cacheprovider --rootdir=/tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/pyh . 2>&1 | grep -E 'PASSED|FAILED|passed|failed'
+harness written: ['_FakeRerankModel', '_FakeRerankTokenizer', '_NoEmbedder', '_patch_load_models', 'test_rerank_load_models_continues_when_warm_up_fails', 'test_rerank_load_models_moves_cross_encoder_to_embedder_device', 'test_rerank_load_models_partial_failure_leaves_no_cross_encoder', 'test_rerank_load_models_returns_early_when_cross_encoder_fails', 'test_rerank_load_models_uses_fp16_on_gpu_only', 'test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback']
+test_qa_r2_harness.py::test_rerank_load_models_returns_early_when_cross_encoder_fails PASSED [  9%]
+test_qa_r2_harness.py::test_rerank_load_models_partial_failure_leaves_no_cross_encoder PASSED [ 18%]
+test_qa_r2_harness.py::test_rerank_load_models_uses_fp16_on_gpu_only[mps-env0-True] PASSED [ 27%]
+test_qa_r2_harness.py::test_rerank_load_models_uses_fp16_on_gpu_only[cuda-env1-True] PASSED [ 36%]
+test_qa_r2_harness.py::test_rerank_load_models_uses_fp16_on_gpu_only[cpu-env2-False] PASSED [ 45%]
+test_qa_r2_harness.py::test_rerank_load_models_uses_fp16_on_gpu_only[mps-env3-False] PASSED [ 54%]
+test_qa_r2_harness.py::test_rerank_load_models_moves_cross_encoder_to_embedder_device PASSED [ 63%]
+test_qa_r2_harness.py::test_rerank_load_models_continues_when_warm_up_fails PASSED [ 72%]
+test_qa_r2_harness.py::test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback[True-False] PASSED [ 81%]
+test_qa_r2_harness.py::test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback[False-True] PASSED [ 90%]
+test_qa_r2_harness.py::test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback[False-False] PASSED [100%]
+============================== 11 passed in 0.09s ==============================
+
+[exit code 0]

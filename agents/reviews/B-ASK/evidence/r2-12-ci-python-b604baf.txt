@@ -1,0 +1,14 @@
+$ gh api repos/MaheshPulivarthi18/ArxivLens/actions/jobs/141338129658/logs | grep 'Run|passed|failed'
+2:2026-11-29T12:03:32.1653322Z ##[group]Runner Image Provisioner
+16:2026-11-29T12:03:32.1663586Z ##[group]Runner Image
+36:2026-11-29T12:03:33.9248425Z ##[group]Run actions/checkout@v4
+125:2026-11-29T12:03:37.1485260Z ##[group]Run actions/setup-python@v5
+152:2026-11-29T12:03:42.9804098Z ##[group]Run actions/cache@v4
+178:2026-11-29T12:03:45.0524543Z ##[group]Run python -m pip install --upgrade pip
+247:2026-11-29T12:04:02.0759018Z 326 passed, 1 skipped in 10.18s
+248:2026-11-29T12:04:02.1288295Z ##[group]Run pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-dev.txt
+471:2026-11-29T12:04:31.0626131Z ##[group]Run make test-py-ml
+509:2026-11-29T12:04:39.9249770Z 81 passed, 2 skipped, 3 warnings in 8.42s
+510:2026-11-29T12:04:40.4281011Z ##[group]Run python -m pytest -v tests/test_kafka_client.py
+577:2026-11-29T12:04:40.8558909Z ============================== 48 passed in 0.26s ==============================
+

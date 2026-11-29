@@ -1,0 +1,39 @@
+$ bash -c cd /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/mod && GOTOOLCHAIN=local GOFLAGS=-mod=mod GOPROXY=off go vet ./internal/query/ && echo 'go vet ok' && GOTOOLCHAIN=local GOFLAGS=-mod=mod GOPROXY=off go test -count=1 ./internal/... 2>&1 | tail -4 && python3 -I /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/tools/mutate.py /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/mod
+go vet ok
+?   	arxivlens/internal/db	[no test files]
+ok  	arxivlens/internal/llm	0.775s
+ok  	arxivlens/internal/llm/llmtest	0.107s
+ok  	arxivlens/internal/query	0.016s
+M1 KILLED    trigger > 0 -> >= 0
+      by: TestAskRelevanceUnavailable, TestAskRelevanceUnavailable/quick=false, TestAskRelevanceUnavailable/quick=true, TestAskRelevanceUnavailablePaperCap, TestAskRelevanceUnavailableTriggerIsStrictlyPositive, TestAskRerankFallbackLogsResponseTraceID
+M2 KILLED    delete the trigger
+      by: TestAskRelevanceUnavailable, TestAskRelevanceUnavailable/quick=false, TestAskRelevanceUnavailable/quick=true, TestAskRelevanceUnavailablePaperCap, TestAskRelevanceUnavailableTriggerIsStrictlyPositive, TestAskRerankFallbackLogsResponseTraceID
+M3 KILLED    evidence status unverified -> unsupported
+      by: TestAskRelevanceUnavailable, TestAskRelevanceUnavailable/quick=false, TestAskRelevanceUnavailable/quick=true
+M4 KILLED    drop diversify from the evidence
+      by: TestAskRelevanceUnavailablePaperCap
+M5 KILLED    filterRelevantHits back to > 0 &&
+      by: TestAskScoredPoolStillAnswers, TestFilterRelevantHits, TestFilterRelevantHits/negative_rerank_score_dropped, TestFilterRelevantHits/only_scored_hit_at_cutoff_kept,_zero-score_hits_dropped, TestFilterRelevantHits/zero_rerank_score_dropped_by_relevance_cutoff
+M6 KILLED    drop the appendices clause
+      by: TestFilterRelevantHits, TestFilterRelevantHits/appendices_dropped, TestFilterRelevantHits/appendices_uppercase_with_range_dropped, TestFilterRelevantHits/online_appendices_dropped
+M7 KILLED    appendices match -> appendi
+      by: TestFilterRelevantHits, TestFilterRelevantHits/appendice_is_not_appendices, TestFilterRelevantHits/appending_is_not_an_appendix
+X1 KILLED    trigger without len(hits) > 0 (empty pool)
+      by: TestAskRefusesWhenNothingPasses, TestAskRefusesWhenNothingPasses/no_hits
+X2 KILLED    trigger reads only the first hit
+      by: TestAskScoredPoolStillAnswers
+X3 KILLED    evidence not sorted by poolRank
+      by: TestAskRelevanceUnavailable, TestAskRelevanceUnavailable/quick=false, TestAskRelevanceUnavailable/quick=true
+X4 KILLED    evidence not cut to maxCitations
+      by: TestAskRelevanceUnavailable, TestAskRelevanceUnavailable/quick=false, TestAskRelevanceUnavailable/quick=true, TestAskRelevanceUnavailablePaperCap
+X5 KILLED    evidence score 0 -> RRFScore
+      by: TestAskRelevanceUnavailable, TestAskRelevanceUnavailable/quick=false, TestAskRelevanceUnavailable/quick=true
+X6 KILLED    evidence drops aux sections (aux rule applied)
+      by: TestAskRelevanceUnavailable, TestAskRelevanceUnavailable/quick=false, TestAskRelevanceUnavailable/quick=true
+X7 KILLED    appendices match case-sensitive on raw title
+      by: TestFilterRelevantHits, TestFilterRelevantHits/appendices_dropped, TestFilterRelevantHits/appendices_uppercase_with_range_dropped, TestFilterRelevantHits/online_appendices_dropped
+X8 KILLED    refusal reason constant -> verification_unavailable
+      by: TestAskRelevanceUnavailable, TestAskRelevanceUnavailable/quick=false, TestAskRelevanceUnavailable/quick=true, TestAskRelevanceUnavailablePaperCap, TestAskRelevanceUnavailableTriggerIsStrictlyPositive, TestAskRerankFallbackLogsResponseTraceID
+killed 15/15
+
+[exit code 0]

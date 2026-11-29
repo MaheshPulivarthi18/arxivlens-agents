@@ -1,0 +1,243 @@
+$ bash -c for f in services/embedder/api.py tests/test_m0.py tests/test_verify.py; do cmp -s $f /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/apptree/$f && echo "$f identical-to-b604baf" || echo "$f DIFFERS"; done; git show 4b696a5:services/embedder/api.py | cmp -s - /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/api_4b696a5.py && echo 'NC api.py = git show 4b696a5:services/embedder/api.py'; python3 --version; python3 -c 'import pydantic, pytest; print("pydantic", pydantic.VERSION, "pytest", pytest.__version__)'; echo '=== py_harness.py'; cat /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/tools/py_harness.py; echo '=== py_mutate.py'; cat /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/tools/py_mutate.py; echo '=== qa_e2e_rerank503_test.go (Go scratch test, r2-03)'; cat /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/qa-e2e/qa_e2e_rerank503_test.go
+services/embedder/api.py identical-to-b604baf
+tests/test_m0.py identical-to-b604baf
+tests/test_verify.py identical-to-b604baf
+NC api.py = git show 4b696a5:services/embedder/api.py
+Python 3.13.18
+pydantic 2.13.5 pytest 9.1.1
+=== py_harness.py
+#!/usr/bin/env python3
+"""QA B-ASK r2: build a pytest harness for services/embedder/api.py without torch/transformers/fastapi installed.
+- Stubs (sys.modules) for fastapi, torch, transformers, scripts.m0_skeleton, services.embedder.verify, ulid and the
+  ingest workers/events. pydantic is real. api.py itself is the file from the given app tree (or a mutant of it).
+- The PR's test functions/helpers are copied VERBATIM (ast.get_source_segment) from tests/test_m0.py and
+  tests/test_verify.py of the same tree.
+usage: py_harness.py <app_tree> <out_dir>"""
+import ast, os, sys, textwrap
+app, out = sys.argv[1], sys.argv[2]
+os.makedirs(out, exist_ok=True)
+WANT = {
+    "tests/test_m0.py": ["_FakeRerankTokenizer", "_FakeRerankModel", "_patch_load_models",
+                         "test_rerank_load_models_returns_early_when_cross_encoder_fails",
+                         "test_rerank_load_models_partial_failure_leaves_no_cross_encoder",
+                         "test_rerank_load_models_uses_fp16_on_gpu_only",
+                         "test_rerank_load_models_moves_cross_encoder_to_embedder_device",
+                         "test_rerank_load_models_continues_when_warm_up_fails"],
+    "tests/test_verify.py": ["_NoEmbedder", "test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback"],
+}
+parts = []
+for rel, names in WANT.items():
+    src = open(os.path.join(app, rel)).read()
+    tree = ast.parse(src)
+    found = {}
+    for node in tree.body:
+        if getattr(node, "name", None) in names:
+            seg = ast.get_source_segment(src, node)
+            deco = "".join("@" + ast.get_source_segment(src, d) + "\n" for d in getattr(node, "decorator_list", []))
+            found[node.name] = deco + seg
+    for n in names:
+        if n not in found:
+            print(f"MISSING in {rel}: {n}")
+            continue
+        parts.append(f"# ---- verbatim from {rel}: {n}\n" + found[n])
+header = '''import pytest
+from types import SimpleNamespace
+import torch  # stub from conftest
+'''
+open(os.path.join(out, "test_qa_r2_harness.py"), "w").write(header + "\n\n".join(parts) + "\n")
+conftest = textwrap.dedent(f'''
+    import sys, types, contextlib
+    sys.path.insert(0, {app!r})
+
+    class _Any:
+        def __init__(self, *a, **k): pass
+        def __call__(self, *a, **k): return _Any()
+        def __getattr__(self, n): return _Any()
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+    class _Mod(types.ModuleType):
+        def __getattr__(self, n):
+            if n.startswith("__"): raise AttributeError(n)
+            return _Any
+
+    def mod(name, **attrs):
+        m = _Mod(name); m.__dict__.update(attrs); sys.modules[name] = m; return m
+
+    class HTTPException(Exception):
+        def __init__(self, status_code, detail=None):
+            super().__init__(status_code, detail); self.status_code, self.detail = status_code, detail
+
+    class FastAPI:
+        def __init__(self, *a, **k): pass
+        def _deco(self, *a, **k): return lambda f: f
+        get = post = on_event = _deco
+
+    mod("fastapi", FastAPI=FastAPI, HTTPException=HTTPException)
+    _threads = [4]
+    mod("torch", get_num_threads=lambda: _threads[0], set_num_threads=lambda n: _threads.__setitem__(0, n),
+        inference_mode=contextlib.nullcontext, no_grad=contextlib.nullcontext)
+    class _Auto:
+        @staticmethod
+        def from_pretrained(*a, **k): raise OSError("QA stub: no hub")
+    mod("transformers", AutoTokenizer=type("AutoTokenizer", (_Auto,), {{}}),
+        AutoModelForSequenceClassification=type("AutoModelForSequenceClassification", (_Auto,), {{}}))
+    mod("scripts.m0_skeleton", BGEEmbedder=_Any)
+    mod("services.embedder.verify")
+    mod("ulid")
+    mod("services.processor.worker"); mod("services.embedder.worker"); mod("shared.events.events")
+''')
+open(os.path.join(out, "conftest.py"), "w").write(conftest)
+print("harness written:", sorted(n for ns in WANT.values() for n in ns))
+=== py_mutate.py
+#!/usr/bin/env python3
+"""QA B-ASK r2 mutation runner for services/embedder/api.py (scratch copy of b604baf, never pushed).
+Each mutant is one exact, once-only text replacement; the harness (PR tests copied verbatim, ML stack stubbed) is
+rebuilt from the tree and run with pytest; api.py is restored after each run. NC = negative control."""
+import os, re, shutil, subprocess, sys
+TREE, TOOLS, OUT = sys.argv[1], os.path.dirname(os.path.abspath(__file__)), sys.argv[2]
+API = os.path.join(TREE, "services/embedder/api.py")
+GUARD = '    if reranker_model is None or reranker_tokenizer is None:\n        raise HTTPException(status_code=503, detail="Reranker model not ready")\n'
+TRY = '    try:\n        scores, stats = score_pairs('
+RESET = '        reranker_tokenizer = reranker_model = None  # no partial load: no cross-encoder means /internal/rerank 503s\n'
+M = [
+ ("A1", "503 moved inside the try (becomes a 500)", GUARD + TRY,
+  '    try:\n        if reranker_model is None or reranker_tokenizer is None:\n            raise HTTPException(status_code=503, detail="Reranker model not ready")\n        scores, stats = score_pairs('),
+ ("A2", "model+tokenizer reset removed on failed load", RESET, ""),
+ ("A2b", "reset only the model", RESET, "        reranker_model = None\n"),
+ ("A2c", "reset only the tokenizer", RESET, "        reranker_tokenizer = None\n"),
+ ("A3", "no cross-encoder -> 200 with empty scores", GUARD,
+  '    if reranker_model is None or reranker_tokenizer is None:\n        return RerankResponse(scores=[])\n'),
+ ("A4", "guard 'or' -> 'and' (half-loaded pair passes)", "if reranker_model is None or reranker_tokenizer is None:",
+  "if reranker_model is None and reranker_tokenizer is None:"),
+ ("A5", "503 guard before the empty-passages return", '    if not req.passages:\n        return RerankResponse(scores=[])\n' + GUARD,
+  GUARD + '    if not req.passages:\n        return RerankResponse(scores=[])\n'),
+ ("A6", "bi-encoder fallback restored instead of 503", GUARD,
+  '    if reranker_model is None or reranker_tokenizer is None:\n        q = embedder.embed_texts([req.query], is_query=True)[0]\n        return RerankResponse(scores=[0.5 for _ in req.passages])\n'),
+ ("A7", "status 503 -> 500", 'status_code=503, detail="Reranker model not ready"', 'status_code=500, detail="Reranker model not ready"'),
+]
+orig = open(API).read()
+def run():
+    # No stale bytecode: a same-size mutant written in the same second would otherwise reuse a cached .pyc.
+    for root, dirs, _ in os.walk(TREE):
+        for d in dirs:
+            if d == "__pycache__": shutil.rmtree(os.path.join(root, d))
+    h = os.path.join(OUT, "h")
+    shutil.rmtree(h, ignore_errors=True)
+    subprocess.run([sys.executable, "-I", os.path.join(TOOLS, "py_harness.py"), TREE, h], check=True, capture_output=True)
+    p = subprocess.run([sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", "--rootdir", h, h], cwd=h, capture_output=True, text=True)
+    return p.returncode, sorted(set(re.findall(r"FAILED \S+::(\S+)", p.stdout))), p.stdout
+killed = tried = 0
+try:
+    rc, f, out = run(); print(f"BASE (b604baf api.py): rc={rc} {out.strip().splitlines()[-1]}")
+    if len(sys.argv) > 3:
+        open(API, "w").write(open(sys.argv[3]).read())
+        rc, f, out = run(); print(f"NC (4b696a5 api.py, r2 tests): rc={rc} {out.strip().splitlines()[-1]}\n      failing: {', '.join(f)}")
+        open(API, "w").write(orig)
+    for mid, desc, old, new in M:
+        n = orig.count(old)
+        if n != 1:
+            print(f"{mid} SKIP pattern found {n}x: {desc}"); continue
+        open(API, "w").write(orig.replace(old, new, 1)); tried += 1
+        rc, f, out = run()
+        if rc == 0: print(f"{mid} SURVIVED  {desc}")
+        elif not f: print(f"{mid} ERROR     {desc}\n{out[-600:]}")
+        else: killed += 1; print(f"{mid} KILLED    {desc}\n      by: {', '.join(f)}")
+finally:
+    open(API, "w").write(orig)
+print(f"killed {killed}/{tried}")
+=== qa_e2e_rerank503_test.go (Go scratch test, r2-03)
+package query
+
+// QA B-ASK r2 scratch test (never pushed): the real EmbedClient against an HTTP server that answers
+// /internal/rerank like the PR's api.py without a cross-encoder (503 {"detail":"Reranker model not ready"}),
+// wired into a real SearchEngine (rerankAndSort) and RAGService.AskWith. Control: a 200 with scores answers.
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func qaServer(t *testing.T, status int, score float32) (*httptest.Server, *int) {
+	calls := new(int)
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/internal/rerank" {
+			t.Errorf("unexpected path %s", r.URL.Path)
+		}
+		*calls++
+		var req RerankRequest
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		if status != 200 {
+			_, _ = w.Write([]byte(`{"detail":"Reranker model not ready"}`))
+			return
+		}
+		s := make([]float32, len(req.Passages))
+		for i := range s {
+			s[i] = score
+		}
+		_ = json.NewEncoder(w).Encode(RerankResponse{Scores: s})
+	})), calls
+}
+
+func qaAsk(t *testing.T, url string, quick bool) *AskResponse {
+	client := NewEmbedClient(url)
+	engine := &SearchEngine{rr: client, fetch: func(_ context.Context, _ string, _ []string, n int) ([]SearchHit, error) {
+		return []SearchHit{ragHit(1, "Method", 0), ragHit(2, "Results", 0), ragHit(3, "Intro", 0)}[:min(n, 3)], nil
+	}}
+	emb := &countingEmbedder{}
+	r := &RAGService{searchEngine: engine, verifier: emb, extractor: emb}
+	resp, err := r.AskWith(context.Background(), "q", nil, 5, AskOptions{Quick: quick})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(resp.RefusalReason, "relevance") && (emb.verifyCalls != 0 || emb.rerankCalls != 0) {
+		t.Errorf("verify=%d extractor-rerank=%d calls on the outage refusal", emb.verifyCalls, emb.rerankCalls)
+	}
+	return resp
+}
+
+func TestQAE2ERerank503RefusesRelevanceUnavailable(t *testing.T) {
+	buf := captureLog(t)
+	srv, calls := qaServer(t, http.StatusServiceUnavailable, 0)
+	defer srv.Close()
+	_, err := NewEmbedClient(srv.URL).Rerank(context.Background(), "q", []string{"a"})
+	t.Logf("EmbedClient.Rerank on 503 -> err = %v", err)
+	if err == nil {
+		t.Fatal("EmbedClient.Rerank returned nil error on a 503")
+	}
+	for _, quick := range []bool{false, true} {
+		resp := qaAsk(t, srv.URL, quick)
+		t.Logf("quick=%v -> refusal_reason=%q citations=%d statuses=%v answer=%q", quick, resp.RefusalReason, len(resp.Citations), statusesOf(resp), resp.Answer)
+		if resp.RefusalReason != "relevance_unavailable" || len(resp.Citations) != 3 {
+			t.Errorf("quick=%v: got reason %q with %d citations, want relevance_unavailable with 3", quick, resp.RefusalReason, len(resp.Citations))
+		}
+	}
+	t.Logf("rerank HTTP calls=%d; fallback log lines=%d (reason=\"rerank error\")", *calls, strings.Count(buf.String(), `rerank fallback`))
+}
+
+func TestQAE2ERerank200Answers(t *testing.T) {
+	captureLog(t)
+	srv, _ := qaServer(t, http.StatusOK, 0.9)
+	defer srv.Close()
+	resp := qaAsk(t, srv.URL, true)
+	t.Logf("control 200 scores 0.9 -> refusal_reason=%q answer_kind=%q citations=%d", resp.RefusalReason, resp.AnswerKind, len(resp.Citations))
+	if resp.RefusalReason != "" || resp.AnswerKind != AnswerQuoted {
+		t.Errorf("control: got reason %q kind %q, want a quoted answer", resp.RefusalReason, resp.AnswerKind)
+	}
+}
+
+func statusesOf(r *AskResponse) []string {
+	out := []string{}
+	for _, c := range r.Citations {
+		out = append(out, c.Status)
+	}
+	return out
+}
+
+[exit code 0]

@@ -1,0 +1,11 @@
+$ gh api repos/MaheshPulivarthi18/ArxivLens/actions/jobs/141335295586/logs | grep FAILED/assert/passed
+249:2026-11-29T11:53:02.1933208Z 326 passed, 1 skipped in 10.26s
+499:2026-11-29T11:54:09.1783539Z >       assert api.reranker_model is model
+500:2026-11-29T11:54:09.1784130Z E       AssertionError: assert None is <test_m0._FakeRerankModel object at 0x73ac46dd19d0>
+503:2026-11-29T11:54:09.1785615Z tests/test_m0.py:297: AssertionError
+508:2026-11-29T11:54:09.1790292Z tests/test_m0.py::test_rerank_score_pairs_keeps_input_order_after_length_sorting
+517:2026-11-29T11:54:09.1793574Z tests/test_m0.py::test_rerank_score_pairs_keeps_input_order_after_length_sorting
+526:2026-11-29T11:54:09.1797710Z tests/test_m0.py::test_rerank_real_cross_encoder_scores_match_single_batch
+532:2026-11-29T11:54:09.1801037Z FAILED tests/test_m0.py::test_rerank_load_models_moves_cross_encoder_to_embedder_device - AssertionError: assert None is <test_m0._FakeRerankModel object at 0x73ac46dd19d0>
+534:2026-11-29T11:54:09.1802656Z 1 failed, 80 passed, 2 skipped, 3 warnings in 12.02s
+

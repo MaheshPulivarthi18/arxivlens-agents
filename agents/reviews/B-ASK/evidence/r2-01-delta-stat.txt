@@ -1,0 +1,16 @@
+$ bash -c git log --oneline 4b696a5..HEAD; git diff --stat 4b696a5 HEAD; echo; echo 'vs origin/main:'; git diff --shortstat origin/main...HEAD; git diff --stat 4b696a5 HEAD -- internal/query/rag.go; echo '(rag.go unchanged since round 1 if empty above)'
+b604baf B-ASK r2: fake cross-encoder in _patch_load_models supports half()
+3f71f00 B-ASK r2: /internal/rerank answers 503 without the cross-encoder (ADR-0011 sub-decision)
+78caccf B-ASK r1: QA nits 1-3 (tests and README only; rag.go unchanged)
+ README.md                  |  2 +-
+ internal/query/rag_test.go |  8 ++++++--
+ services/embedder/api.py   | 26 +++++++++++---------------
+ tests/test_m0.py           | 20 ++++++++++++++++++--
+ tests/test_verify.py       | 37 +++++++++++++++----------------------
+ 5 files changed, 51 insertions(+), 42 deletions(-)
+
+vs origin/main:
+ 6 files changed, 241 insertions(+), 56 deletions(-)
+(rag.go unchanged since round 1 if empty above)
+
+[exit code 0]

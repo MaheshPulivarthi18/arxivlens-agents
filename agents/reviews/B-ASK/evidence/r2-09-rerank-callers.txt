@@ -1,0 +1,38 @@
+$ bash -c echo '== callers'; git grep -n 'internal/rerank' -- '*.go' '*.py' '*.ts' '*.tsx' '*.yml' '*.sh' Makefile | grep -v '^tests/' | cut -c1-180; echo; echo '== eval script: 503/non-200 handling and cross-encoder guard'; grep -n 'class RerankError\|raise RerankError\|def require_cross_encoder' scripts/evaluate_retrieval.py | cut -c1-180; echo; echo '== healthz reranker flag'; grep -n '"reranker": reranker_model is not None' services/embedder/api.py | cut -c1-120; echo; echo '== mentions of the bi-encoder fallback left'; git grep -n -i 'bi-encoder' -- scripts services internal README.md CONTRIBUTING.md | cut -c1-170
+== callers
+internal/query/client.go:93:	url := fmt.Sprintf("%s/internal/rerank", c.baseURL)
+scripts/eval_gate.py:31:# (embedder API /internal/rerank, the endpoint /v1/ask calls via EmbedClient.Rerank), stable-sorted by score,
+scripts/eval_gate.py:194:    checks.append(_check("rerank via production /internal/rerank", production_rerank, "==", 1.0))
+scripts/eval_gate.py:273:                        help="Embedder API base URL for the production /internal/rerank "
+scripts/evaluate_retrieval.py:11:     PRODUCTION reranker (POST <embedder>/internal/rerank, the BAAI/bge-reranker-base cross-encoder that
+scripts/evaluate_retrieval.py:44:RERANK_PATH = "/internal/rerank"
+scripts/evaluate_retrieval.py:46:PRODUCTION_RERANK_PATH = "embedder-api:/internal/rerank (cross-encoder)"
+scripts/evaluate_retrieval.py:95:    """Fail unless /healthz reports the cross-encoder loaded (otherwise /internal/rerank uses bi-encoder dots)."""
+scripts/evaluate_retrieval.py:491:                        help="Embedder API base URL for the production /internal/rerank "
+services/embedder/api.py:7:  POST /internal/rerank  {"query": "...", "passages": [...]} -> {"scores": [...]} (cross-encoder; 503 if not loaded)
+services/embedder/api.py:170:        reranker_tokenizer = reranker_model = None  # no partial load: no cross-encoder means /internal/rerank 503s
+services/embedder/api.py:171:        logger.error(f"Warning: Failed to load cross-encoder ({e}); /internal/rerank will answer 503")
+services/embedder/api.py:257:@app.post("/internal/rerank", response_model=RerankResponse)
+
+== eval script: 503/non-200 handling and cross-encoder guard
+64:class RerankError(RuntimeError):
+85:            raise RerankError(f"POST {url} failed: {e}") from e
+88:            raise RerankError(f"POST {url}: expected {len(passages)} scores, got {scores!r}")
+94:def require_cross_encoder(embedder_url: str = DEFAULT_EMBEDDER_URL, timeout_s: float = 10.0) -> None:
+101:        raise RerankError(f"GET {url} failed: {e}") from e
+103:        raise RerankError(f"{url} reports no cross-encoder loaded ({data!r}); refusing to evaluate the "
+150:        raise RerankError(f"rerank returned {len(scores)} scores for {len(pool)} passages")
+
+== healthz reranker flag
+218:    return {"status": "ok", "device": embedder.device if embedder else "uninitialized", "reranker": reranker_model i
+
+== mentions of the bi-encoder fallback left
+README.md:167:| `POST` | `/v1/ask` | Cited answer: `{question, categories?, max_citations?, quick?}` → `{answer, citations: [{marker, arxiv_id, title, chunk_id, section
+internal/query/rag_test.go:1607:// AC4 / M1: the trigger is "no score > 0", not ">= 0". A pool of zero and negative scores (a bi-encoder can return
+scripts/evaluate_retrieval.py:95:    """Fail unless /healthz reports the cross-encoder loaded (otherwise /internal/rerank uses bi-encoder dots)."""
+scripts/evaluate_retrieval.py:104:                          "bi-encoder fallback as the production reranker")
+scripts/evaluate_retrieval.py:406:    # Before any DB work or rerank call: refuse to measure the bi-encoder fallback as the reranker.
+services/embedder/api.py:259:    """Cross-encoder scores in input order. No bi-encoder fallback (ADR-0011): without the cross-encoder this is a
+services/embedder/verify.py:4:A citation is supported when its claim is *entailed* by the cited passage. Bi-encoder cosine similarity
+
+[exit code 0]

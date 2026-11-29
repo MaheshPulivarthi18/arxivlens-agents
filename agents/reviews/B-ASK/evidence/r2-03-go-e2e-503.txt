@@ -1,0 +1,50 @@
+$ bash -c sed -n 84,117p internal/query/client.go; echo ===; cmp internal/query/client.go /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/mod/internal/query/client.go && cmp internal/query/rag.go /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/mod/internal/query/rag.go && cmp internal/query/search.go /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/mod/internal/query/search.go && echo 'client.go rag.go search.go identical to b604baf'; cd /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/mod && GOTOOLCHAIN=local GOFLAGS=-mod=mod GOPROXY=off go test -count=1 ./internal/query/ -run TestQAE2E -v 2>&1
+func (c *EmbedClient) Rerank(ctx context.Context, query string, passages []string) ([]float32, error) {
+	reqBody, err := json.Marshal(RerankRequest{
+		Query:    query,
+		Passages: passages,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal rerank request: %w", err)
+	}
+
+	url := fmt.Sprintf("%s/internal/rerank", c.baseURL)
+	req, err := http.NewRequestWithContext(ctx, "POST", url, bytes.NewReader(reqBody))
+	if err != nil {
+		return nil, fmt.Errorf("failed to create rerank request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("rerank http request failed: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("rerank service returned status %d: %s", resp.StatusCode, string(body))
+	}
+
+	var res RerankResponse
+	if err := json.NewDecoder(resp.Body).Decode(&res); err != nil {
+		return nil, fmt.Errorf("failed to decode rerank response: %w", err)
+	}
+
+	return res.Scores, nil
+}
+===
+client.go rag.go search.go identical to b604baf
+=== RUN   TestQAE2ERerank503RefusesRelevanceUnavailable
+    qa_e2e_rerank503_test.go:61: EmbedClient.Rerank on 503 -> err = rerank service returned status 503: {"detail":"Reranker model not ready"}
+    qa_e2e_rerank503_test.go:67: quick=false -> refusal_reason="relevance_unavailable" citations=3 statuses=[unverified unverified unverified] answer="The relevance check is unavailable right now, so no answer is shown. The passages found are listed below, unchecked."
+    qa_e2e_rerank503_test.go:67: quick=true -> refusal_reason="relevance_unavailable" citations=3 statuses=[unverified unverified unverified] answer="The relevance check is unavailable right now, so no answer is shown. The passages found are listed below, unchecked."
+    qa_e2e_rerank503_test.go:72: rerank HTTP calls=3; fallback log lines=2 (reason="rerank error")
+--- PASS: TestQAE2ERerank503RefusesRelevanceUnavailable (0.00s)
+=== RUN   TestQAE2ERerank200Answers
+    qa_e2e_rerank503_test.go:80: control 200 scores 0.9 -> refusal_reason="" answer_kind="quoted" citations=3
+--- PASS: TestQAE2ERerank200Answers (0.00s)
+PASS
+ok  	arxivlens/internal/query	0.005s
+
+[exit code 0]
