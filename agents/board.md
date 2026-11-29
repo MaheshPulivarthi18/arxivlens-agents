@@ -1,7 +1,7 @@
 # Board
 
 Last updated: 2026-11-29 17:25 IST by pm-lead (Mahesh accepted ADR-0025 and chose to remove the rerank fallback). App `main` = `41956e9`.
-Open ArxivLens PRs: #131 (B-QUAL, draft). Open docs PRs: arxivlens-agents #23 (PRD status for B-UI/B-PIPE), #24 (ADR-0011 Accepted).
+Open ArxivLens PRs: #131 (B-QUAL, Ready to merge). Open docs PRs: arxivlens-agents #23 (PRD status for B-UI/B-PIPE), #24 (ADR-0011 Accepted).
 The old per-task board (2026-11-27 and earlier) is in `git log -p agents/board.md`.
 
 Rules: one ticket = one coherent outcome = one PR (~800 lines max). Findings go back into the same PR or onto the
@@ -10,7 +10,7 @@ ticket's `## Checklist`, never into new tickets. WIP: 2 active PRs per developer
 ## Active
 | # | Bundle | Outcome | Owner | Tier | Size | Branch | Status |
 |---|---|---|---|---|---|---|---|
-| 1 | [B-QUAL](tasks/B-QUAL.md) | `/v1/search` p50/p95 in every eval (report-only, ADR-0012); section-extraction scorer (from `d2ad9c5`) | ai-engineer | Large (short design) | ~920 (754 carried; one PR, cap waived) | `agent/ai/B-QUAL` | #135 merged (`41956e9`). #131 QA PASS r2; `main` merged in at `1416998`, eval run 46254022956 running. When it shows `n=20/78` + `GATE: PASS`: PM final review → raise |
+| 1 | [B-QUAL](tasks/B-QUAL.md) | `/v1/search` p50/p95 in every eval (report-only, ADR-0012); section-extraction scorer (from `d2ad9c5`) | ai-engineer | Large (short design) | 1,023 (754 carried + 269 own; waived) | `agent/ai/B-QUAL` | **Ready to merge.** #131 PM APPROVE on `1416998` (eval run 46254022956 `GATE: PASS`, 7/7 green); raised, `ready-to-merge`. Waits on Mahesh |
 | 2 | [EVAL-8](tasks/EVAL-8.md) | Real-LLM answer eval in CI on Modal | **Mahesh** | Large (ADR-0021) | his call | — | Mahesh building (2026-11-29) |
 | 3 | [B-ASK](tasks/B-ASK.md) | `/v1/ask` refuses with evidence when the reranker is down (ADR-0011, absorbs AI-5); "Appendices" counts as auxiliary | ai-engineer | Large (no design doc; ADR-0011 is the design) | 210 | `agent/ai/B-ASK` | #136 rework: removing the `/internal/rerank` bi-encoder fallback (Mahesh 17:18 IST). QA r1 PASS-pending-eval; eval re-dispatched on the final head |
 | 4 | [B-DLQ2](tasks/B-DLQ2.md) | DLQ replay parks records that keep failing; `dlq parked` / `dlq unpark` | backend-engineer | Large ([design](../docs/design/B-DLQ2.md) approved) | ~790 (≤ 850 approved) | `agent/backend/B-DLQ2` | Design approved with conditions C1–C5 (2026-11-29). Build starts after B-ASK merges (`README.md` shared) |

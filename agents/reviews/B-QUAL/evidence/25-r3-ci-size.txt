@@ -1,0 +1,18 @@
+$ gh api .../commits/1416998/check-runs; gh api .../pulls/131; git diff --shortstat/--stat origin/main...origin/agent/ai/B-QUAL
+eval | completed | success | https://github.com/MaheshPulivarthi18/ArxivLens/actions/runs/46254022956/job/141318469067
+Full stack (compose + make test-full) | completed | success | https://github.com/MaheshPulivarthi18/ArxivLens/actions/runs/46253999392/job/141318392754
+Agent ownership check | completed | success | https://github.com/MaheshPulivarthi18/ArxivLens/actions/runs/46253999328/job/141318392548
+Go (vet, gofmt, test, build) | completed | success | https://github.com/MaheshPulivarthi18/ArxivLens/actions/runs/46253999328/job/141318392531
+Frontend (lint, test, build) | completed | success | https://github.com/MaheshPulivarthi18/ArxivLens/actions/runs/46253999328/job/141318392516
+DB (migrate twice, HNSW plan + recall) | completed | success | https://github.com/MaheshPulivarthi18/ArxivLens/actions/runs/46253999377/job/141318392371
+Python M0 unit tests | completed | success | https://github.com/MaheshPulivarthi18/ArxivLens/actions/runs/46253999328/job/141318392304
+--- PR #131 ---
+head=141699860c345f03f21f69cc8f057a86d438dbd7 draft=true mergeable_state=clean +1017/-6 files=8
+--- git diff --shortstat origin/main...origin/agent/ai/B-QUAL; carried commit 77adfcc ---
+ 8 files changed, 1017 insertions(+), 6 deletions(-)
+77adfcc ING-8: section-extraction eval scorer, tests and docs (dataset pending)
+
+ 4 files changed, 754 insertions(+)
+--- thresholds/services/Makefile diff vs main (empty = no gate change) ---
+(end)
+

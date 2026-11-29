@@ -150,3 +150,53 @@ The six normal checks are green (21).
 **Merge order:** #135 before #131. After #135 merges, #131 picks up `main` and eval is re-dispatched to satisfy #131's condition (b).
 
 Evidence (#135 r2): 23-pr135-eval-pass (rendered from the live run via `agents/tools/render_evidence.py`).
+
+---
+
+# PM review (B-QUAL) · PR #131 · head `141699860c345f03f21f69cc8f057a86d438dbd7` · 2026-11-29
+
+**Verdict: APPROVE.** Both QA round-2 conditions are met:
+- (a) #135 merged as `41956e9`;
+- (b) eval run 46254022956 on `1416998` (the head after `main` was merged in) succeeded. Its `make eval` step ran 11:26:11 → 11:52:48Z (26m37s of 75), printed `/v1/search p50/p95 (ms): 7729 / 8611 (report-only, ADR-0012 Proposed; target 1500) n=20/78 (cpu-only sample) errors=0/20 profile=cpu-only`, and ended `GATE: PASS` (24, 26).
+
+All 7 checks on `1416998` are success (25). I opened every evidence file 00–26. 24 and 25 are new in this review, rendered with `render_evidence.py` from `gh api` and `gh run view 46254022956 --log`. 26 is the full summary table, whose PNG is cut at 60 lines; 24 shows the result lines.
+
+## Acceptance criteria (final)
+| AC | Met? | Evidence |
+|---|---|---|
+| AC1 (reworded, below) | ✅ | One uncounted warm-up, then the `[::4]` stride sample of 20 on cpu-only (`b9ad9da`; 13 shows the kinds 9/6/1/2/2). The keys and the line are printed in CI (24) |
+| AC2 | ✅ | Report-only keys, no thresholds diff (25: the thresholds/services/Makefile diff is empty). Exit code 0 == 0 on a passing baseline; M2 killed by 5 tests, and M1/M3/M4 killed too (12) |
+| AC3 | ✅ | Run 46254022956: the search line and `GATE: PASS` (24). Rerank R@5/MRR/NDCG@5 = 0.9850 / 0.9765 / 0.9707, identical to the nightly and to the round-1 run (26, 05, 06). Citations 1.0, refusals 1.0, ask_errors 0 |
+| AC4 | ✅ | The production `_parse_doc_sections` call, no copied heuristic, scoring and politeness tests (01, 04, 11) |
+| AC5 | ✅ (no-labels branch, by Mahesh's decision) | Skip "AC1 not met: no hand labels…"; exit 2; `--help` works; labelling steps in `EXTRACTION_BASELINE.md`; no agent-written labels (04, 11) |
+| AC6 | ✅ | 332 passed, 2 skipped locally (11). CI: Python M0, Go and Agent ownership check all success (25) |
+| AC7 | ✅ | `evals/README.md` covers the search latency (with the sample) and the extraction section |
+
+**AC1 reworded** (QA's [spec] proposal, adjusted to the stride now in the code): "`make eval` times `POST /v1/search` (`rerank: true`) after one uncounted warm-up call: once per `evals/retrieval.jsonl` query, or, on the `cpu-only` profile, once per query of a fixed, deterministic stride sample of 20 (`[::ceil(n/20)]`, recorded as `search_total`/`search_sample`). The results JSON gets `search_p50_ms`, `search_p95_ms`, `search_count`, `search_error_count`, `search_total` and `search_sample`; the summary prints `/v1/search p50/p95 (ms): a / b (report-only, ADR-0012 Proposed; target 1500) n=<count>/<total>[ (cpu-only sample)] errors=N/<count> profile=<p>`." That is written into the ticket.
+
+## Decisions
+- **Size waiver (design condition 2).** The PR is 1,023 changed lines (+1017/−6, 8 files) (25):
+  - 754 are the carried, verbatim `77adfcc` (= `d2ad9c5`, reviewed in ING-8);
+  - **269 are this PR's own.** The developer counted 273 against the older base.
+  - The design cap was ~200 own lines with "stop and split". **Waived.** The overage is QA round-1 rework (the AC2 proof, `HTTPException`) and the CPU sample that the eval step timeout forced, not new scope. Each commit does one thing, and QA judged the PR followable commit by commit. A split now would only add a review round.
+- **ING-8: merge without a baseline** (Mahesh, 2026-11-29, 16:30 IST, in chat). AC5's no-labels branch is the accepted outcome. The hand-labelled baseline comes later, when Mahesh asks for it. It isn't ticketed now.
+- **ADR-0012** is still Proposed. Nothing in this PR gates on it: the numbers are report-only, and `thresholds.json` is untouched.
+
+## PRD fit
+- Product PRD §8 `/v1/search` p95 < 1.5 s is now measured on every eval. On the cpu-only CI runner it is 8.6 s (sample of 20), against a target that belongs to the GPU reference profile (Technical PRD §9; GPU profiles time all 78). The output labels the sample, so nobody can mistake it for a full run.
+- ING-3's detector is now scoreable once labels exist.
+- No user-facing change, so the app README is untouched. The developer docs are `evals/README.md` and `BASELINE.md`.
+- pm-lead follow-up (no ticket): the next PRD docs PR notes §8 "`/v1/search` p95: measured, report-only (B-QUAL)" and the extraction scorer under ING-3.
+
+## Checklist
+Both items on the ticket are closed: AC1 is reworded above, and the size is waived above.
+
+## Raise
+After this report, the ticket and the board are committed here:
+1. PR #131's body is rewritten with the per-AC evidence table, linking this repo's evidence at a pinned commit;
+2. the PR is marked ready for review;
+3. the `ready-to-merge` label is added.
+
+Merge order: no dependency is left (#135 is merged).
+
+Evidence (PM): 24-r3-eval-pass · 25-r3-ci-size · 26-r3-eval-full-table

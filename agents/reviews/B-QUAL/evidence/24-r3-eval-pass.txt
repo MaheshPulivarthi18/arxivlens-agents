@@ -1,0 +1,35 @@
+$ gh api .../actions/runs/46254022956; .../jobs (steps 17, 19); gh run view 46254022956 --log | sed -n '2292,2318p'
+run 46254022956 Eval event=workflow_dispatch branch=agent/ai/B-QUAL
+head_sha=141699860c345f03f21f69cc8f057a86d438dbd7 status=completed conclusion=success
+--- jobs API, steps 17 and 19 (budgets: seed 70 min, make eval 75 min) ---
+17 make eval-seed (31 corpus IDs, arXiv replayed from the cache) success 2026-11-29T10:52:20Z 2026-11-29T11:26:11Z
+19 make eval success 2026-11-29T11:26:11Z 2026-11-29T11:52:48Z
+--- gh run view 46254022956 --log, make eval step: gate table, search line, verdict ---
+------------------------------------------------------------------------------
+rerank via production /internal/rerank           |    1.0000 |     == 1.0 | PASS
+retrieval_coverage                               |    1.0000 |     == 1.0 | PASS
+recall@5 (Hybrid RRF + Rerank)                   |    0.9850 |     >= 0.8 | PASS
+hybrid+rerank beats BM25 & dense (MRR, NDCG@5)   |    1.0000 |     == 1.0 | PASS
+supported_citation_rate                          |    1.0000 |     >= 0.9 | PASS
+correct_refusal_rate                             |    1.0000 |    >= 0.95 | PASS
+ask_p95_ms                                       | 10359.8285 |     < 3000 | INFO (cpu-only; not gated)
+ask_errors (answer + refusal sets)               |    0.0000 |       == 0 | PASS
+(info, not gated) chunk_precision@5 (Hybrid RRF + Rerank) |    0.6333 |
+(info) expected_paper_hit_rate                   |    1.0000 |
+(info) ask_p50_ms                                |    8044.8 |
+------------------------------------------------------------------------------
+report-only (EVAL-6; not gated, promoting one to a gate needs an ADR)
+(report-only) ask_full_p95_ms                    | 10282.5074 |
+(report-only) citation_coverage                  |    1.0000 |
+(report-only) near_miss_correct_refusal_rate     |    0.8000 |
+(report-only) verification_unavailable_count     |         0 |
+(report-only) search_p50_ms                      | 7729.3338 |
+(report-only) search_p95_ms                      | 8610.8876 |
+(report-only) search_count                       |        20 |
+(report-only) search_error_count                 |         0 |
+(report-only) refusal_reason_counts              | {}
+==============================================================================
+/v1/search p50/p95 (ms): 7729 / 8611 (report-only, ADR-0012 Proposed; target 1500) n=20/78 (cpu-only sample) errors=0/20 profile=cpu-only
+results written to /home/runner/work/ArxivLens/ArxivLens/evals/results/20261129T115248Z.json
+GATE: PASS
+

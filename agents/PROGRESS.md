@@ -1257,3 +1257,8 @@ Format:
 - 2026-11-29 · ai-engineer · B-ASK · Draft ArxivLens PR #136 (`4b696a5`, 210 lines): ADR-0011 `relevance_unavailable` refusal with evidence, 0-score hits dropped, "Appendices" auxiliary, `EarlyRefusalThreshold` deleted, README row. CI 6/6 green; local coverage of `rag.go` 99.1%; M1–M7 killed locally. AC10 eval not dispatched (left for QA/PM). `api.py` fallback not touched (undecided). Jira not touched.
 - 2026-11-29 17:25 IST · pm-lead · decisions · Mahesh accepted ADR-0025 (PR #25) and chose to remove the `/internal/rerank` bi-encoder fallback (ADR-0011 sub-decision, added to PR #24). B-ASK #136 back in rework; stale eval 46256581005 cancelled. B-CITE unblocked, part c (frontend) started. KAN-138 In Progress, KAN-136 In Progress.
 - 2026-11-29 · frontend-engineer · B-CITE part c · Draft ArxivLens PR #137 (`fedc539`, +90/−9): the `.bib` export writes `author` (escaped, joined with " and ") and prefers `published_year` (an integer ≥ 1991) over the ID year. The header note appears only when an exported entry has no authors. Works without the new fields. CI 5/5 green (Frontend 271/271 tests, 0 lint warnings). npm not run locally (no registry DNS). Jira not touched.
+- 2026-11-29 · pm-lead · B-QUAL final review (ArxivLens #131, head `1416998`): **APPROVE**.
+  - Both QA r2 conditions are met: #135 merged; eval run 46254022956 printed `n=20/78 (cpu-only sample)` with p50/p95 7729/8611 ms and `GATE: PASS` (R@5 0.985, citations 1.0, refusals 1.0, ask_errors 0); 7/7 checks green.
+  - AC1 reworded (stride sample). Size waived: 754 carried + 269 own. ING-8 merges without a baseline (Mahesh).
+  - Evidence 24–26 rendered from the live run.
+  - PR raised: body with the per-AC evidence table, ready for review, `ready-to-merge`.

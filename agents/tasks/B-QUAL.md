@@ -11,7 +11,7 @@
 | **Size estimate** | ~900 changed lines: ~150 new (EVAL-2 part) + ~750 carried over from `d2ad9c5` (scorer 364, tests 315, docs 75), which is written and self-contained. One PR; the two parts are separate files, so a reviewer can follow them |
 | **Absorbs** | EVAL-2 (KAN-12), ING-8 (KAN-32). AI-5 (KAN-25) stays Blocked on ADR-0011 (KAN-26) and is on the decisions list |
 | **Branch** | `agent/ai/B-QUAL` (start from `origin/main`, then bring `d2ad9c5` over by cherry-pick or rebase; don't reuse `agent/ai/ING-8`) |
-| **Status** | In Progress (design approved) |
+| **Status** | Ready to merge (PM APPROVE 2026-11-29 on `1416998`; PR #131 raised) |
 
 ## Goal
 (1) Every eval run shows how fast `/v1/search` is against the PRD's 1.5 s target, without changing a gate before
@@ -34,27 +34,30 @@ option, the follow-up is a few lines in `eval_gate.py` plus the key, done as a r
   `parse_doc_sections` seam); the `Makefile` (B-PIPE carries the line); `rag.go`; AI-5.
 
 ## Acceptance criteria
-- [ ] AC1 (EVAL-2): `make eval` times `POST /v1/search` (`rerank: true`, the production path) once per `evals/retrieval.jsonl` query, after one
-  warm-up call that isn't counted. The results JSON gets `search_p50_ms`, `search_p95_ms`, `search_count` and `search_error_count`, next to the existing
-  `hardware` block, and the summary prints `/v1/search p50/p95 (ms): a / b (report-only, ADR-0012 Proposed; target 1500)`.
-- [ ] AC2 (EVAL-2): No gate change. The new keys are in `REPORT_ONLY_KEYS`. `git diff origin/main -- evals/thresholds.json` is empty. A unit test with fixed numbers shows that
+- [x] AC1 (EVAL-2, reworded by pm-lead 2026-11-29 from QA r2 [spec]): `make eval` times `POST /v1/search` (`rerank: true`)
+  after one uncounted warm-up call. It times every `evals/retrieval.jsonl` query, or on the `cpu-only` profile a
+  fixed, deterministic stride sample of 20 (`[::ceil(n/20)]`, recorded as `search_total`/`search_sample`). The results
+  JSON gets `search_p50_ms`, `search_p95_ms`, `search_count`, `search_error_count`, `search_total` and `search_sample`.
+  The summary prints `/v1/search p50/p95 (ms): a / b (report-only, ADR-0012 Proposed; target 1500)
+  n=<count>/<total>[ (cpu-only sample)] errors=N/<count> profile=<p>`.
+- [x] AC2 (EVAL-2): No gate change. The new keys are in `REPORT_ONLY_KEYS`. `git diff origin/main -- evals/thresholds.json` is empty. A unit test with fixed numbers shows that
   `search_p95_ms = 5000` and `search_error_count = 2` leave the exit code exactly as it would be without them (0 when the rest passes), and that
   the warm-up call is excluded from the percentile.
-- [ ] AC3 (EVAL-2): One `workflow_dispatch` run of `eval.yml` on the branch prints the AC1 line in the job log (quote the run ID and the line), or "not run: <reason>"
+- [x] AC3 (EVAL-2): One `workflow_dispatch` run of `eval.yml` on the branch prints the AC1 line in the job log (quote the run ID and the line), or "not run: <reason>"
   plus the command. The retrieval and answer metrics on that run match the latest nightly (no regression; this PR doesn't touch retrieval).
-- [ ] AC4 (ING-8): The scorer is on `main`'s parser. After the cherry-pick, the scorer still calls the production
+- [x] AC4 (ING-8): The scorer is on `main`'s parser. After the cherry-pick, the scorer still calls the production
   `services.processor.worker.ProcessorWorker._parse_doc_sections` (test with a monkeypatched module). It copies no heuristic
   (`grep -n "heading_threshold\|1.15" scripts/evaluate_extraction.py` is empty). ING-8's AC2 scoring tests and AC4 politeness/cache tests are green
   (≥ 3 s between requests, PDFs only under `.cache/`, none under `evals/`, no `*.pdf` in `git status`).
-- [ ] AC5 (ING-8): Dataset. If `evals/extraction.jsonl` with ≥ 10 hand-labelled rows is provided, the dataset test enforces the schema (≥ 3 layouts, pinned
+- [x] AC5 (ING-8): Dataset. If `evals/extraction.jsonl` with ≥ 10 hand-labelled rows is provided, the dataset test enforces the schema (≥ 3 layouts, pinned
   `^v\d+$` version, CC BY / CC BY-SA / CC0 licence, unique IDs, ≥ 1 heading) and the baseline (micro and per-paper P/R/F1, commit SHA, row
   count) goes in `evals/EXTRACTION_BASELINE.md`. Otherwise the dataset test **skips** with the explicit reason "AC1 not met: no hand labels",
   `--help` works, the script exits 2 "could not run: dataset … not found", and the baseline file says how to label and run. **No labels written by an agent from memory.**
   *Decided (Mahesh, 2026-11-29, 16:30 IST, in chat): merge the scorer **without** a hand-labelled baseline; the baseline comes later. So the "Otherwise" branch is the accepted outcome for this PR, and labels plus the baseline are not part of B-QUAL.*
-- [ ] AC6: `python3 -m pytest -q tests/test_evaluate_extraction.py tests/test_evals_data.py` is green, with output pasted. In CI the extraction tests run once B-PIPE's
+- [x] AC6: `python3 -m pytest -q tests/test_evaluate_extraction.py tests/test_evals_data.py` is green, with output pasted. In CI the extraction tests run once B-PIPE's
   wildcard line is on `main`; before that, QA's local run of that command on the PR head is the evidence. CI `Python` light/ML, `Go`, and `Agent
   ownership check` (only `scripts/`, `evals/`, `tests/`) are green. Ruff (E,F,W, line length 130) is clean on added lines.
-- [ ] AC7: Docs. `evals/README.md` gets the search-latency lines (what is measured, why it's report-only, the follow-up when ADR-0012 is decided) and the extraction
+- [x] AC7: Docs. `evals/README.md` gets the search-latency lines (what is measured, why it's report-only, the follow-up when ADR-0012 is decided) and the extraction
   section (how to run, the scoring rules, the licence rule, how to add labels).
 
 ## Verification
@@ -69,11 +72,12 @@ gh workflow run eval.yml --ref agent/ai/B-QUAL             # AC3, then read the 
 ```
 
 ## Checklist
-- [ ] (pm-lead) AC1 says "once per `retrieval.jsonl` query"; since `2d197c6` the cpu-only profile times the first 20 (eval.yml step timeout; coordinator 2026-11-29). GPU profiles still time all 78. Reword AC1 or reject.
-- [ ] (pm-lead) Code outside the carried commit is now 265 changed lines (cap ~200 in the PM decision); the growth is QA r1 rework + the cpu-only sample.
+- [x] (pm-lead) AC1 says "once per `retrieval.jsonl` query"; since `2d197c6` the cpu-only profile times the first 20 (eval.yml step timeout; coordinator 2026-11-29). GPU profiles still time all 78. Reword AC1 or reject. **Done 2026-11-29: AC1 reworded (stride sample).**
+- [x] (pm-lead) Code outside the carried commit is now 265 changed lines (cap ~200 in the PM decision); the growth is QA r1 rework + the cpu-only sample. **Waived 2026-11-29: 754 carried + 269 own = 1,023 (PM review).**
 - [x] (backend, harness) `make eval` step timeout 45 -> 75 min, eval job 180 -> 210 min (main nightly 46161068211 used 44/45 min; #131's cpu-only search sample pushes it over). Draft PR ArxivLens #135 (`agent/backend/B-QUAL-ci`, head `765a290`). Must merge before #131's eval run can pass; then re-dispatch eval on #131.
 
 ## Notes
+- 2026-11-29 (pm-lead): **Final review: APPROVE** on `1416998`. Eval run 46254022956 printed the search line `n=20/78 (cpu-only sample)` and `GATE: PASS`; all 7 checks are green. AC1 is reworded and the size is waived (754 carried + 269 own); ING-8 merges without a baseline (Mahesh). Evidence 24–26. PR #131 is raised: ready for review, `ready-to-merge`. See `agents/reviews/B-QUAL/report.md` › PM review.
 - 2026-11-29 (pm-lead): **ING-8 decided.** Mahesh (2026-11-29, 16:30 IST, in chat): "merge B-QUAL's section-extraction scorer without a hand-labelled baseline; the baseline comes later." AC5's no-labels branch is the target: the dataset test skips with "AC1 not met: no hand labels", and the script exits 2. No AC changes. The hand-labelled baseline is later work and isn't ticketed until Mahesh asks for it. The B-QUAL row on the board is unchanged.
 - 2026-11-29 (ai-engineer): QA r2 nits on #131, head `b9ad9da` (+17/−9; 273 changed lines outside the carried commit). The cpu-only sample is now a deterministic `retrieval.jsonl[::4]` (20 queries, all five kinds); the line still prints `n=20/78 (cpu-only sample)`. The test asserts the exact stride and kind coverage; a local first-20 mutant fails it. The PR body is refreshed for rounds 1–2 with QA's proposed AC1 wording. Eval is not re-run: it waits for #135 to merge.
 - 2026-11-29 (ai-engineer): eval run 46110330465 on `32f1166` hit the 45-min `make eval` step timeout (search ~13 min on cpu-only). `2d197c6` (+61/−15): cpu-only times the first 20 queries + warm-up, `search_total`/`search_sample` recorded, line prints `n=20/78 (cpu-only sample)`; new cpu/mps/cuda test asserts exit 0 == `--skip-search`. Local mutants killed: M2 (5 tests fail), sample-off, sample-tail. 332 passed, 2 skipped. Eval re-dispatched: run 46234491265.
