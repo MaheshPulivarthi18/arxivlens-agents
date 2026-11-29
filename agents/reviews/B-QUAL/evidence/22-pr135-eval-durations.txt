@@ -1,0 +1,9 @@
+$ gh api .../actions/runs/<id>/jobs (make eval step started_at/completed_at)
+46161068211 make eval step 0:44:06
+46058471495 make eval step 0:42:47
+46036660815 make eval step 0:22:31
+45864367550 make eval step 0:23:08
+45664270896 make eval step 0:39:21
+45453845500 make eval step 0:33:10
+44915648112 make eval step 0:28:26
+

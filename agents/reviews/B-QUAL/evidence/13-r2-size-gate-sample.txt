@@ -1,0 +1,24 @@
+$ bash -c git log --oneline 5fcbd5f..HEAD; git diff --shortstat 77adfcc HEAD; git diff --numstat 77adfcc HEAD; echo "thresholds/services/Makefile diff lines: $(git diff 5fcbd5f HEAD -- evals/thresholds.json services/ Makefile | wc -l)"; echo "check_thresholds body diff lines: $(diff <(git show 5fcbd5f:scripts/eval_gate.py | sed -n "/^def check_thresholds/,/^def print_table/p") <(sed -n "/^def check_thresholds/,/^def print_table/p" scripts/eval_gate.py) | wc -l)"; python3 -c "
+import json,collections as c;k=[json.loads(l).get(\"kind\") for l in open(\"evals/retrieval.jsonl\") if l.strip()]
+print(\"first 20 kinds:\",dict(c.Counter(k[:20])));print(\"all 78 kinds:\",dict(c.Counter(k)));print(\"stride [::4] kinds:\",dict(c.Counter(k[::4])))"
+2d197c6 B-QUAL: time the first 20 search queries on cpu-only so eval.yml fits its step timeout
+32f1166 B-QUAL QA r1: AC2 exit-code proof on a passing baseline; broken search response is one error
+f9434b2 B-QUAL: document the report-only /v1/search latency in evals/README.md and BASELINE.md
+972a90f B-QUAL: make eval times /v1/search (rerank) and reports p50/p95, report-only
+81c2e8a B-QUAL: rebase edits for the ING-8 scorer on main (skip reason, missing-dataset test, labelling steps)
+77adfcc ING-8: section-extraction eval scorer, tests and docs (dataset pending)
+ 7 files changed, 257 insertions(+), 8 deletions(-)
+1	1	evals/BASELINE.md
+4	0	evals/EXTRACTION_BASELINE.md
+12	0	evals/README.md
+31	4	scripts/eval_gate.py
+81	0	scripts/evaluate_search.py
+114	1	tests/test_evals_data.py
+14	2	tests/test_evaluate_extraction.py
+thresholds/services/Makefile diff lines: 0
+check_thresholds body diff lines: 0
+first 20 kinds: {'abstract-paraphrase': 20}
+all 78 kinds: {'abstract-paraphrase': 34, 'body-detail': 24, 'own-words': 6, 'siblings': 8, 'multi': 6}
+stride [::4] kinds: {'abstract-paraphrase': 9, 'body-detail': 6, 'own-words': 1, 'siblings': 2, 'multi': 2}
+
+[exit code 0]

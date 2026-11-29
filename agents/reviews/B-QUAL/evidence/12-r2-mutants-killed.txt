@@ -1,0 +1,28 @@
+$ bash /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/mut/run_all.sh
+== M1
++    if (results.get('search') or {}).get('search_p95_ms') and results['search']['search_p95_ms'] > 1500: checks.append({'passed': False})
+-> 1 failed, 331 passed, 2 skipped in 0.57s
+FAILED tests/test_evals_data.py::test_search_errors_never_exit_2[slow-and-failing]
+== M2
+-    passed = all(c["passed"] for c in checks)
++    passed = all(c["passed"] for c in checks) and not (results.get('search') or {}).get('search_error_count')
+-> 5 failed, 327 passed, 2 skipped in 0.66s
+FAILED tests/test_evals_data.py::test_search_samples_first_20_on_cpu_only_and_stays_report_only[cpu-20]
+FAILED tests/test_evals_data.py::test_search_samples_first_20_on_cpu_only_and_stays_report_only[mps-78]
+FAILED tests/test_evals_data.py::test_search_samples_first_20_on_cpu_only_and_stays_report_only[cuda-78]
+FAILED tests/test_evals_data.py::test_search_errors_never_exit_2[slow-and-failing]
+== M3
+-        block = es.failed(len(queries))
++        raise
+-> 1 failed, 331 passed, 2 skipped in 0.59s
+FAILED tests/test_evals_data.py::test_search_errors_never_exit_2[raises] - Ru...
+== M4
++    if (results.get('search') or {}).get('search_error_count'): return [{'passed': False, 'metric':'x'}]
+-> 6 failed, 326 passed, 2 skipped in 0.66s
+FAILED tests/test_evals_data.py::test_search_latency_is_report_only - Asserti...
+FAILED tests/test_evals_data.py::test_search_samples_first_20_on_cpu_only_and_stays_report_only[cpu-20]
+FAILED tests/test_evals_data.py::test_search_samples_first_20_on_cpu_only_and_stays_report_only[mps-78]
+FAILED tests/test_evals_data.py::test_search_samples_first_20_on_cpu_only_and_stays_report_only[cuda-78]
+== reverted: [] (empty = clean)
+
+[exit code 0]

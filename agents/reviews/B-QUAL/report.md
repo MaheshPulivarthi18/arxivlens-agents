@@ -64,3 +64,71 @@ FAIL → ai-engineer, rework round 1 on this PR. Fix finding 1; fix nits 2–3 h
 
 ## Evidence
 00-ci-checks · 01-pytest · 02-commit-seams · 03-no-gate-change · 04-scorer-no-labels · 05-ac3-eval-dispatch · 06-ac3-nightly · 07-mutant-M2-survives (each `.png` + `.txt`)
+
+---
+
+# Round 2 — PR #131 · head `2d197c6a7a8bfa77048367754ea9bf1cbd93bf83` · 2026-11-29
+
+**Verdict:** PASS, conditional on (a) #135 merging and (b) one eval.yml run on #131 after it picks up #135 (rebase or merge `main`) that prints the `/v1/search` line with `n=20/78 (cpu-only sample)` and ends `GATE: PASS`. pm-lead checks (b) before raising the PR. No blocking findings.
+
+The round-2 commits are `32f1166` (the round-1 fixes) and `2d197c6` (the cpu-only 20-query sample). The branch merges cleanly with `main` `e16f40f` (`git merge-tree`).
+
+## Test results
+| Check | Source | Result |
+|---|---|---|
+| Go, Python M0, Frontend, DB, Full stack, Agent ownership | CI on `2d197c6` | success (10) |
+| eval | CI, dispatch run 46234491265 on `2d197c6` | **failure: `##[error]The action 'make eval' has timed out after 45 minutes.`** The step ran from 07:28:26 to 08:13:38. Retrieval finished at 07:46:34 (18 min) with Hybrid RRF + Rerank 0.9850 / 0.9765 / 0.9707, the same as the nightly. Answers finished at 08:12:49 (26 min): supported citations 100% (64), answers citing expected 100% of 22, correct refusals 100% of 22. The search phase had about 49 s left and never printed its line (14) |
+| `pytest -q -rs tests/test_evals_data.py tests/test_evaluate_extraction.py` | local worktree at `2d197c6` | 332 passed, 2 skipped (the DB opt-in skip and "AC1 not met: no hand labels") (11) |
+| ruff E,F,W (line length 130) on touched .py files | local | All checks passed |
+
+**Is the timeout #131's fault?** No. On `main`'s own nightly 46161068211 the `make eval` step took **44m06s** of its 45 min (22). The round-2 change cuts the search phase from 79 calls to 21 on CPU (the warm-up plus 20). The run timed out before the search phase started printing, at 44m23s after retrieval and answers. With #135's 75-min step budget there is room for the ~4–5 min the sample needs.
+
+## Round-1 findings re-checked
+| # | Round 1 | Now |
+|---|---|---|
+| 1 [blocking] | Mutant M2 (search errors fail the run) survived | **Fixed.** The new `_passing_gate` stubs answer the answer set and refuse the refusal set. `test_search_errors_never_exit_2` now asserts `skipped == 0 and code == 0`, and the new `test_search_samples_first_20_on_cpu_only_and_stays_report_only[cpu/mps/cuda]` asserts `main(...) == skipped == 0`. Local mutants, never pushed (12): M1 (p95 > 1500 check in `main`) killed by 1 test; **M2 killed by 5 tests**; M3 (`run_search` re-raises) killed by 1; M4 (check inside `check_thresholds`) killed by 6. The worktree was clean after reverting |
+| 2 [nit] | PR body stale on AC3 | The body still needs refreshing for round 2 (AC3 has no passing run on this head). pm-lead rewrites it when raising |
+| 3 [nit] | `http.client.HTTPException` not caught | **Fixed** (added to the except tuple). `test_http_search_counts_a_broken_response_as_one_error` checks that one `IncompleteRead` counts as one error and the other timings are kept |
+| 4, 5 [info] | Dense baseline drift; search phase ~13 min on CPU | 4 unchanged (not this PR). 5 is addressed by the cpu-only sample |
+
+**No gate change (condition 3):** the `thresholds.json` / `services/` / `Makefile` diff is 0 lines, and the `check_thresholds` body diff vs `5fcbd5f` is 0 lines (13).
+
+## The cpu-only 20-query sample
+- **What it does:** `evaluate_search.sample()` keeps the first `CPU_SAMPLE = 20` queries when the hardware profile is `cpu-only` (`eval_gate.CPU_PROFILE`), and all 78 otherwise, including when the profile is unknown. The block records `search_total` (78) and `search_sample` (`"cpu-only sample"` or `null`). The line prints `n=20/78 (cpu-only sample) errors=N/20`. The test covers cpu → 20, mps/cuda → 78, the warm-up-then-prefix call order, and exit 0 for each. It's deterministic and it says so in the output. Because the numbers are report-only and the target is GPU-profile, a sample on CPU is reasonable.
+- **[nit] The sample is biased.** The first 20 `retrieval.jsonl` rows are all `abstract-paraphrase`; the file has 34 abstract-paraphrase, 24 body-detail, 8 siblings, 6 own-words and 6 multi. `queries[::4]` also gives 20 queries, deterministic, and covers all five kinds (9 / 6 / 2 / 1 / 2) (13). This is recommended, not blocking: rerank cost depends mostly on the candidate pool, not the kind, and nothing is gated.
+- **[spec] Suggested AC1 rewording for pm-lead:** "`make eval` times `POST /v1/search` (`rerank: true`) after one uncounted warm-up call: once per `evals/retrieval.jsonl` query, or, on the `cpu-only` profile, once per query in a fixed, deterministic sample of 20 (recorded as `search_total` and `search_sample`). The results JSON gets `search_p50_ms`, `search_p95_ms`, `search_count`, `search_error_count`, `search_total` and `search_sample` next to `hardware`, and the summary prints `/v1/search p50/p95 (ms): a / b (report-only, ADR-0012 Proposed; target 1500) n=<count>/<total>[ (cpu-only sample)] errors=N/<count> profile=<p>`."
+
+## Size (condition 2: ~200 cap)
+Outside commit 1 the PR now has 257 insertions + 8 deletions = **265 lines**: code 116 (`eval_gate.py` +31/−4, `evaluate_search.py` +81), tests 131 (`test_evals_data.py` +114/−1, `test_evaluate_extraction.py` +14/−2), docs 18 (13). The overage comes from the round-1 rework (tests for the blocking finding and the nit) and the sample with its test, not from new scope. Each commit does one thing (`32f1166` QA fixes, `2d197c6` sample). **Judgement: still followable commit by commit.** pm-lead should record the waiver in the design's PM decision.
+
+## AC status at `2d197c6`
+AC1 ✅ in code and tests, with the wording change above. AC2 ✅ (M2 killed). **AC3 ⚠ unverified on this head**: the round-1 run 46058471495 on `f9434b2` printed the line, but the current code's line (`n=20/78 …`) has not appeared in CI because of the timeout. That is condition (b). AC4–AC7 are unchanged from round 1 and green locally (11). The README is updated for the sample.
+
+## PM-equivalent check (product fit)
+The PR still delivers ADR-0012 Option 2 without a gate. A deterministic CPU sample is a fair trade for CI time, because CPU latency is informational (Technical PRD §9) and the 1.5 s target belongs to the reference GPU profile, which times all 78. The output labels the sample (`n=20/78 (cpu-only sample)`), so nobody will mistake it for a full run. The scorer's honest refusal without labels is unchanged. No scope creep, and only ai-engineer paths were touched.
+
+## Hand-off
+PASS (conditional) → pm-lead. Before raising: confirm #135 merged, then one eval.yml run on #131 (after picking up `main`) showing the `n=20/78 (cpu-only sample)` line and `GATE: PASS`. Then reword AC1, refresh the PR body and record the size waiver. Nits (stride sample) are fixed here or appended to the ticket's `## Checklist`.
+
+Evidence (round 2): 10-r2-ci-checks · 11-r2-pytest · 12-r2-mutants-killed · 13-r2-size-gate-sample · 14-r2-eval-timeout
+
+---
+
+# #135 (B-QUAL-ci) — combined QA + PM-equivalent · Small · head `765a290ff16922e31155e82ddc38663a5d7226c4` · 2026-11-29
+
+**Verdict: PENDING.** Every static check passes, but the PR's own Eval check (run 46241781978) is still `in_progress`. At 08:21 UTC it was on "Build Go CLI, make stack-up, migrate", and `make eval` had not started, so no `make eval` duration exists yet (21). Under the QA rules a running CI check means PENDING, not PASS, so I have **not** marked the PR ready and have **not** added `ready-to-merge`. Re-review when the run finishes: PASS if it is green and its `make eval` step stays under 75 min.
+
+| Check | Result |
+|---|---|
+| Scope | Correct. Two files (`.github/workflows/eval.yml`, `CONTRIBUTING.md`), +9/−7, backend-owned; ownership check success. Tracked on B-QUAL's checklist, not a new ticket |
+| Budget sum | Correct. 10 + 44 + 1 + 70 + 75 + 2 = **202** → job timeout 210 (≤ 360). The same method as the OPS-H20 comment it replaces (old sum 172 → 180). 44 × 1.7 = 74.8 → 75 (20) |
+| No gate or threshold touched | Correct. The `evals/` + `scripts/` diff is 0 lines. Only `timeout-minutes` (step 45→75, job 180→210) and comments changed. Every other step timeout is unchanged (seed 70, prefetch 45, stack-up 32…). The seed step's `budget=70` warning is untouched. No `continue-on-error` added (20) |
+| Comments accurate | Yes. The `make eval` step durations I measured (22): nightlies 22m31s, 23m08s, 28m26s, 33m10s, 39m21s ("22–39 min" ✓); nightly 46161068211 on `213416b` 44m06s ("44 of 45" ✓). On that nightly retrieval ended 17m57s after the step started (~18 ✓), with rerank avg 13668 ms/query ("~13.8 s" is 13.7 rounded up; fine). Answers took the remaining ~26 min ✓ |
+| actionlint | The "Lint the harness (actionlint, compose config)" step passed in run 46241781978 (21) |
+| Other CI | Go, Python M0, Frontend, DB, Agent ownership: success (21) |
+| CONTRIBUTING row | Matches the YAML (70 / 75 / 210) |
+
+**PM-equivalent check:** this is a CI time budget, not a quality gate. CPU latency is informational per Technical PRD §9, so a longer step budget doesn't weaken any gate. It unblocks B-QUAL's AC3 without new scope.
+[nit] The step comment cites B-QUAL's search sample, which is not on `main` until #131 merges. That's acceptable as the stated reason for the headroom.
+
+Evidence (#135): 20-pr135-diff-budget · 21-pr135-ci · 22-pr135-eval-durations

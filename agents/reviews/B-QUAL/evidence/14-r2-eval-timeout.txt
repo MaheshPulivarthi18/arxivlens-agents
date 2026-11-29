@@ -1,0 +1,62 @@
+$ gh api .../actions/jobs/141257408643/logs | sed -n '/^Configuration/,$p'
+Configuration            | Recall@5 | MRR      | NDCG@5   | ChunkP@5 | Avg ms
+--------------------------------------------------------------------------------
+BM25 Keyword             | 0.4573   | 0.4615   | 0.4520   | 0.3051   | 1.40
+Dense Vector             | 0.9316   | 0.9583   | 0.9289   | 0.8590   | 1.13
+Hybrid RRF               | 0.9231   | 0.9615   | 0.9319   | 0.8513   | 5.07
+Hybrid RRF + Rerank      | 0.9850   | 0.9765   | 0.9707   | 0.6333   | 13793.45
+================================================================================
+By query kind (info, not gated): MRR per mode, n = cases
+Kind                   |   n | BM25 Keyword   | Dense Vector   | Hybrid RRF     | Hybrid RRF + R
+abstract-paraphrase    |  34 | 0.8382         | 1.0000         | 1.0000         | 1.0000        
+body-detail            |  24 | 0.1250         | 0.9167         | 0.9167         | 0.9514        
+own-words              |   6 | 0.0000         | 0.9167         | 0.8333         | 0.8889        
+siblings               |   8 | 0.1875         | 0.9062         | 1.0000         | 1.0000        
+multi                  |   6 | 0.5000         | 1.0000         | 1.0000         | 1.0000        
+================================================================================
+Cases evaluated: 78/78
+============================================================
+ArxivLens — /v1/ask answer + refusal eval
+============================================================
+Supported citations      : 100.00% (64 citations)
+Answers citing expected  : 100.00% of 22
+In-corpus refused        : 0.00%
+Correct refusals         : 100.00% of 22
+Latency p50 / p95 (ms)   : 14748 / 18206 (quick stage)
+-- report-only (not gated) --
+Full answer p50/p95 (ms) : 14756 / 18307
+Citation coverage        : 100.00%
+Near-miss refusals       : 80.00% of 15
+  near-miss answered IDs : n003, n008, n010
+refusal_reason counts    : {}
+##[error]The action 'make eval' has timed out after 45 minutes.
+##[group]Run actions/upload-artifact@v4
+with:
+  name: eval-results-46234491265
+  path: evals/results/*.json
+*.log
+  if-no-files-found: warn
+  retention-days: 30
+  compression-level: 6
+  overwrite: false
+  include-hidden-files: false
+env:
+  ARXIVLENS_HF_CACHE: /home/runner/.cache/huggingface
+  PIP_EXTRA_INDEX_URL: https://download.pytorch.org/whl/cpu
+  ARXIV_API_URL: http://127.0.0.1:8099/api/query
+  ARXIV_PDF_BASE: http://127.0.0.1:8099/pdf
+  pythonLocation: /opt/hostedtoolcache/Python/3.11.18/x64
+  PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib/pkgconfig
+  Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+  Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+  Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.11.18/x64
+  LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.11.18/x64/lib
+##[endgroup]
+(node:377182) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+With the provided path, there will be 5 files uploaded
+Artifact name is valid!
+Root directory input is valid!
+Beginning upload of artifact content to blob storage
+(node:377182) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+

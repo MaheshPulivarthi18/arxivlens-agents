@@ -1,0 +1,9 @@
+$ gh api .../commits/2d197c6a7a8b/check-runs
+eval completed failure
+Full stack (compose + make test-full) completed success
+Frontend (lint, test, build) completed success
+Go (vet, gofmt, test, build) completed success
+DB (migrate twice, HNSW plan + recall) completed success
+Python M0 unit tests completed success
+Agent ownership check completed success
+
