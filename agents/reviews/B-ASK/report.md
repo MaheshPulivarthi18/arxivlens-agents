@@ -148,3 +148,58 @@ Go round-1 set re-run on b604baf: **15/15 killed**, with X5 now killed (r2-04). 
 
 ### Hand-off
 Once eval run 46261081886 shows `GATE: PASS`, every gated row at or above nightly 46161068211 (or explained by "Appendices" case IDs), no `relevance_unavailable` key in `refusal_reason counts`, and `ask_error_count` no higher than the nightly, this becomes **PASS** and goes to pm-lead. Otherwise it is **FAIL** and goes back to ai-engineer.
+
+---
+
+# PM review (B-ASK) · PR #136 · head `b604baf1bd020ceb2ecd7ee9ad4f6f15339986c5` · 2026-11-29
+
+**Verdict: APPROVE.** QA round 2 was PASS-pending-eval with 24/24 mutants killed. The pending item, AC10, is now met:
+- eval run 46261081886 on `b604baf` concluded **success**;
+- `make eval` ran 12:56:33 → 13:35:23Z (38m50s of 75);
+- it ended `GATE: PASS`, and every gated row **equals** nightly 46161068211 (`213416b`): rerank 1.0, coverage 1.0, Recall@5 0.9850, beats 1.0, citations 1.0, refusals 1.0, ask_errors 0. The rerank MRR/NDCG@5 of 0.9765/0.9707 is the same too;
+- `refusal_reason counts : {}`, so `relevance_unavailable` never fired on a healthy reranker (r3-pm-13, r3-pm-14).
+
+**Mergeable:** `mergeable_state: clean` onto `main` `c2011a8` (after #131 and #137). All 7 check runs on `b604baf` are success (r3-pm-15).
+
+I opened every evidence file: 00–12, r2-00 to r2-12, and the three new r3-pm-13 to r3-pm-15, which I rendered from the live run, the REST API and `gh run view --log` with `app/` at `b604baf`.
+
+## Acceptance criteria (final)
+| AC | Met? | Evidence |
+|---|---|---|
+| AC1 outage refusal, full path | ✅ | `TestAskRelevanceUnavailable/quick=false`: exact ADR-0011 text, `relevance_unavailable`, unverified evidence with markers 1..5, zero verify/rerank/LLM calls (02). `Score == 0` is no longer vacuous: X5 is killed after r2 (r2-04) |
+| AC2 quick path | ✅ | `quick=true` subtest, `SynthesisAvailable == false` (02) |
+| AC3 paper cap | ✅ | `…PaperCap` exact IDs `[1 2 5 6 3]`; M4 killed (02, 10) |
+| AC4 scored pool still answers | ✅ | `TestFilterRelevantHits` rows 0 / −0.1 / 0.44 / 0.45; `TestAskScoredPoolStillAnswers`. The trigger mutants M1, M2 and X2 are killed by the `AskWith` tests (AC4 wording amended; see below) |
+| AC5 normal refusals unchanged | ✅ | 7 refusal test bodies byte-identical to main, all pass (03, 04) |
+| AC6 "Appendices" | ✅ | 6 rows; M6, M7 and X7 killed (02, 10) |
+| AC7 contract | ✅ | `server.go`, `thresholds.json` and `shared/` diffs are empty (I re-checked: 0 lines). No JSON tag changes. The README gets a separate `relevance_unavailable` sentence (07, r2-02) |
+| AC8 | ✅ | `git grep EarlyRefusalThreshold` at `b604baf`: none (06; re-checked) |
+| AC9 | ✅ | `rag.go` 99.1%, and the new functions are at 100% (05) |
+| AC10 eval | ✅ | Run 46261081886: `GATE: PASS`, gated rows = nightly, no `relevance_unavailable`, ask_errors 0 (r3-pm-13, r3-pm-14) |
+| AC11 CI | ✅ | 7/7 success on `b604baf`, including Full stack and eval (r3-pm-15, r2-00, r2-12) |
+| AC12 mutation | ✅ | Go M1–M7 plus X1–X8: 15/15. `api.py` A1–A7 (with A2b/A2c): 9/9. Total **24/24** (10, r2-04, r2-06) |
+| Checklist: ADR-0011 sub-decision | ✅ | Mahesh, 17:18 IST, "as recommended", recorded in ADR-0011 on `main`. `/internal/rerank` returns 503 without the model or tokenizer, raised before the `try`; the bi-encoder path is removed; a partial load resets both globals. The end-to-end scratch test shows 503 → ADR-0010 fallback → `relevance_unavailable` (r2-02, r2-03, r2-05) |
+| Docs | ✅ (PR part) | README `/v1/ask` row. The PRD part is mine after merge (Checklist) |
+
+**AC4 amended** (QA r1 [spec] 4): the "trigger mutant fails a named test" row lives in the `AskWith` tests (`TestAskScoredPoolStillAnswers`, `TestAskRelevanceUnavailable*`), not in `TestFilterRelevantHits`, because the trigger is in `AskWith`.
+
+## ADR-0011 and PRD fit
+- **Decision followed exactly.** When no rerank score exists, `/v1/ask` refuses with evidence in the ADR-0003 shape: the passages are shown `unverified` with their PDF links, and no answer is written. That is Product PRD §7 principle 2 and QA-5, now true during reranker outages, which previously answered from about 20 unchecked hits.
+- **The sub-decision closes the hole I flagged in the spec.** A cross-encoder that failed to load now gives 503, not dot products > 0, so the refusal fires in that case too.
+- **QA-6:** "Appendices" gets the 0.70 bar like "Appendix A".
+- **Contract.** The only contract change is the new `refusal_reason` value, covered by Accepted ADR-0011. Clients already handle it: the frontend shows the server text, and the eval counts it as an error.
+- **Scope and size.** 297 changed lines in 6 files, all ai-engineer paths, against an estimate of ~110. The growth is the `api.py` sub-decision (~30 lines plus tests) and the r2 test fixes. No extra scope.
+
+## Checklist (left on the ticket, not blocking)
+- The QA r2 nit (stale "bi-encoder" comments in `scripts/evaluate_retrieval.py` and `rag_test.go:1607`) is now unblocked because #131 has merged. It's a 3-line comment fix for ai-engineer's next PR that touches those files.
+- pm-lead's PRD docs PR, after this merges: Technical §7.2 (outage refusal, "appendix/appendices", no bi-encoder fallback) and the QA-5 note.
+
+## Raise
+After this report, the ticket and the board are committed here:
+1. #136's body is rewritten with the per-AC evidence table, pinned to this repo's commit;
+2. the PR is marked ready for review;
+3. the `ready-to-merge` label is added.
+
+Merge note: B-CITE part a (backend) and B-DLQ2's build start after this merges (`README.md`).
+
+Evidence (PM): r3-pm-13-eval-pass · r3-pm-14-eval-vs-nightly · r3-pm-15-mergeable-ci

@@ -1,0 +1,49 @@
+$ gh api .../actions/runs/46261081886 (+ /jobs steps 17,19); gh run view 46261081886 --log | sed -n '3098p;3109,3148p'
+run 46261081886 Eval event=workflow_dispatch branch=agent/ai/B-ASK
+head_sha=b604baf1bd020ceb2ecd7ee9ad4f6f15339986c5 status=completed conclusion=success
+--- jobs API: steps 17, 19 (make eval budget 75 min) ---
+17 make eval-seed (31 corpus IDs, arXiv replayed from the cache) success 2026-11-29T12:19:26Z 2026-11-29T12:56:33Z
+19 make eval success 2026-11-29T12:56:33Z 2026-11-29T13:35:23Z
+--- gh run view 46261081886 --log: retrieval row, answer eval, gate table, verdict ---
+Hybrid RRF + Rerank      | 0.9850   | 0.9765   | 0.9707   | 0.6333   | 12129.28
+============================================================
+ArxivLens — /v1/ask answer + refusal eval
+============================================================
+Supported citations      : 100.00% (64 citations)
+Answers citing expected  : 100.00% of 22
+In-corpus refused        : 0.00%
+Correct refusals         : 100.00% of 22
+Latency p50 / p95 (ms)   : 12931 / 15817 (quick stage)
+-- report-only (not gated) --
+Full answer p50/p95 (ms) : 12917 / 16009
+Citation coverage        : 100.00%
+Near-miss refusals       : 80.00% of 15
+  near-miss answered IDs : n003, n008, n010
+refusal_reason counts    : {}
+(report-only) synthesized_answer_rate: 0.0000
+
+==============================================================================
+Metric                                           |     Value |     Target | Result
+------------------------------------------------------------------------------
+rerank via production /internal/rerank           |    1.0000 |     == 1.0 | PASS
+retrieval_coverage                               |    1.0000 |     == 1.0 | PASS
+recall@5 (Hybrid RRF + Rerank)                   |    0.9850 |     >= 0.8 | PASS
+hybrid+rerank beats BM25 & dense (MRR, NDCG@5)   |    1.0000 |     == 1.0 | PASS
+supported_citation_rate                          |    1.0000 |     >= 0.9 | PASS
+correct_refusal_rate                             |    1.0000 |    >= 0.95 | PASS
+ask_p95_ms                                       | 15817.1051 |     < 3000 | INFO (cpu-only; not gated)
+ask_errors (answer + refusal sets)               |    0.0000 |       == 0 | PASS
+(info, not gated) chunk_precision@5 (Hybrid RRF + Rerank) |    0.6333 |
+(info) expected_paper_hit_rate                   |    1.0000 |
+(info) ask_p50_ms                                |   12931.3 |
+------------------------------------------------------------------------------
+report-only (EVAL-6; not gated, promoting one to a gate needs an ADR)
+(report-only) ask_full_p95_ms                    | 16009.1830 |
+(report-only) citation_coverage                  |    1.0000 |
+(report-only) near_miss_correct_refusal_rate     |    0.8000 |
+(report-only) verification_unavailable_count     |         0 |
+(report-only) refusal_reason_counts              | {}
+==============================================================================
+results written to /home/runner/work/ArxivLens/ArxivLens/evals/results/20261129T133522Z.json
+GATE: PASS
+

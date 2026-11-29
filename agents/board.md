@@ -1,7 +1,7 @@
 # Board
 
-Last updated: 2026-11-29 17:25 IST by pm-lead (Mahesh accepted ADR-0025 and chose to remove the rerank fallback). App `main` = `41956e9`.
-Open ArxivLens PRs: #131 (B-QUAL, Ready to merge). Open docs PRs: arxivlens-agents #23 (PRD status for B-UI/B-PIPE), #24 (ADR-0011 Accepted).
+Last updated: 2026-11-29 by pm-lead (B-ASK approved and raised; #131 and #137 merged; ADR-0011/0025 Accepted). App `main` = `c2011a8`.
+Open ArxivLens PRs: #136 (B-ASK, Ready to merge). Open docs PRs: none.
 The old per-task board (2026-11-27 and earlier) is in `git log -p agents/board.md`.
 
 Rules: one ticket = one coherent outcome = one PR (~800 lines max). Findings go back into the same PR or onto the
@@ -10,13 +10,12 @@ ticket's `## Checklist`, never into new tickets. WIP: 2 active PRs per developer
 ## Active
 | # | Bundle | Outcome | Owner | Tier | Size | Branch | Status |
 |---|---|---|---|---|---|---|---|
-| 1 | [B-QUAL](tasks/B-QUAL.md) | `/v1/search` p50/p95 in every eval (report-only, ADR-0012); section-extraction scorer (from `d2ad9c5`) | ai-engineer | Large (short design) | 1,023 (754 carried + 269 own; waived) | `agent/ai/B-QUAL` | **Ready to merge.** #131 PM APPROVE on `1416998` (eval run 46254022956 `GATE: PASS`, 7/7 green); raised, `ready-to-merge`. Waits on Mahesh |
 | 2 | [EVAL-8](tasks/EVAL-8.md) | Real-LLM answer eval in CI on Modal | **Mahesh** | Large (ADR-0021) | his call | — | Mahesh building (2026-11-29) |
-| 3 | [B-ASK](tasks/B-ASK.md) | `/v1/ask` refuses with evidence when the reranker is down (ADR-0011, absorbs AI-5); "Appendices" counts as auxiliary | ai-engineer | Large (no design doc; ADR-0011 is the design) | 297 | `agent/ai/B-ASK` | #136 r2 at `b604baf`: `/internal/rerank` 503 without the cross-encoder (Mahesh 17:18 IST) + QA r1 nits 1–3. CI 6/6 green; eval run 46261081886 running. QA r1 PASS-pending-eval |
+| 3 | [B-ASK](tasks/B-ASK.md) | `/v1/ask` refuses with evidence when the reranker is down (ADR-0011, absorbs AI-5); "Appendices" counts as auxiliary; `/internal/rerank` 503 without a cross-encoder | ai-engineer | Large (no design doc; ADR-0011 is the design) | 297 | `agent/ai/B-ASK` | **Ready to merge.** #136 PM APPROVE on `b604baf` (eval 46261081886 `GATE: PASS` = nightly, no `relevance_unavailable`; 7/7 green; 24/24 mutants; mergeable onto `c2011a8`). Raised, `ready-to-merge`. Waits on Mahesh |
 | 4 | [B-DLQ2](tasks/B-DLQ2.md) | DLQ replay parks records that keep failing; `dlq parked` / `dlq unpark` | backend-engineer | Large ([design](../docs/design/B-DLQ2.md) approved) | ~790 (≤ 850 approved) | `agent/backend/B-DLQ2` | Design approved with conditions C1–C5 (2026-11-29). Build starts after B-ASK merges (`README.md` shared) |
-| 5 | [B-CITE](tasks/B-CITE.md) | Citations and search hits carry `authors` and `published_year`; `.bib` gets `author` | backend → ai; frontend in parallel (3 PRs) | Large (ADR-0025 is the design) | ~210 | `agent/{backend,ai,frontend}/B-CITE` | ADR-0025 accepted (Mahesh 17:18 IST, PR #25). Part c (frontend) In QA ([#137](https://github.com/MaheshPulivarthi18/ArxivLens/pull/137), CI green); a after #136 merges; b after a |
+| 5 | [B-CITE](tasks/B-CITE.md) | Citations and search hits carry `authors` and `published_year`; `.bib` gets `author` | backend → ai; frontend done | Large (ADR-0025 is the design) | ~210 | `agent/{backend,ai}/B-CITE` | ADR-0025 Accepted. **Part c merged** (#137, `dde2549`). Part a (backend) starts after #136 merges (README); part b after a |
 
-B-UI and B-PIPE are done (KAN-134 Done).
+B-UI and B-PIPE are done (KAN-134 Done). B-QUAL is done (#131, `c2011a8`).
 
 ## Decisions for Mahesh
 | Decision | Question | Unblocks |
@@ -33,7 +32,8 @@ B-UI and B-PIPE are done (KAN-134 Done).
 ## Done (merge ranges)
 | ArxivLens PRs | Merged | What |
 |---|---|---|
-| #131–#135 | 2026-11-28/29 | B-UI (#132: quote in passage, `arXiv:IDvN · § · p. N`, PDF at page, cited-by rows, `.bib` export), B-PIPE (#133/#134: resumable, locked DLQ replay with deterministic IDs; crawl politeness), eval step budget 75 min (#135) |
+| #131, #137 | 2026-11-29 | B-QUAL (#131 `c2011a8`: report-only `/v1/search` p50/p95 in every eval, section-extraction scorer without a baseline), B-CITE part c (#137 `dde2549`: `.bib` `author` and `published_year` when the API sends them) |
+| #132–#135 | 2026-11-28/29 | B-UI (#132: quote in passage, `arXiv:IDvN · § · p. N`, PDF at page, cited-by rows, `.bib` export), B-PIPE (#133/#134: resumable, locked DLQ replay with deterministic IDs; crawl politeness), eval step budget 75 min (#135) |
 | #122–#130 | 2026-11-27/28 | LLM provenance in eval results (EVAL-8c), prefetch fixes (OPS-H21), `crawl-loop` + lock (ING-6c, completes ING-6), embedder content-hash save (AI-13), processor chunk-row lock (OPS-H6f), claims list + marker focus (FE-4a), aux-section word boundary (AI-14b), form-control outline guard (FE-0j/0k) |
 | #113–#121 | 2026-11-21/22 | ADR-0019 verified-only written citations + quick-stage gate, ADR-0020 fp16 reranker, eval fail-closed shapes, harness timeouts, rerank/verify concurrency tests |
 | #85–#112 | 2026-11-20/21 | Citation status chips + refusal panel (FE-3a/3b), theme + primitives (FE-0b–0i), DLQ list/inspect CLI (OPS-H7a2/a2b), reprocess drops stale vectors (OPS-H6d/6e), CI `-race`, Python light/ML split, arXiv limiter tests |

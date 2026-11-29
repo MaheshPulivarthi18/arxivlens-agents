@@ -11,7 +11,7 @@
 | **Size estimate** | ~900 changed lines: ~150 new (EVAL-2 part) + ~750 carried over from `d2ad9c5` (scorer 364, tests 315, docs 75), which is written and self-contained. One PR; the two parts are separate files, so a reviewer can follow them |
 | **Absorbs** | EVAL-2 (KAN-12), ING-8 (KAN-32). AI-5 (KAN-25) stays Blocked on ADR-0011 (KAN-26) and is on the decisions list |
 | **Branch** | `agent/ai/B-QUAL` (start from `origin/main`, then bring `d2ad9c5` over by cherry-pick or rebase; don't reuse `agent/ai/ING-8`) |
-| **Status** | Ready to merge (PM APPROVE 2026-11-29 on `1416998`; PR #131 raised) |
+| **Status** | Done: merged by Mahesh as `c2011a8` (2026-11-29) |
 
 ## Goal
 (1) Every eval run shows how fast `/v1/search` is against the PRD's 1.5 s target, without changing a gate before

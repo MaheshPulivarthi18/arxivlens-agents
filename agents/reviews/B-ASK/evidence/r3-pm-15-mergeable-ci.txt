@@ -1,0 +1,11 @@
+$ gh api .../pulls/136; .../branches/main; .../commits/b604baf/check-runs
+PR #136 head=b604baf1bd020ceb2ecd7ee9ad4f6f15339986c5 base=main draft=true mergeable=true mergeable_state=clean +241/-56 files=6
+main = c2011a852fc07df2c9b340e3eb43921a72620abd
+eval | completed | success
+Full stack (compose + make test-full) | completed | success
+Agent ownership check | completed | success
+DB (migrate twice, HNSW plan + recall) | completed | success
+Frontend (lint, test, build) | completed | success
+Go (vet, gofmt, test, build) | completed | success
+Python M0 unit tests | completed | success
+

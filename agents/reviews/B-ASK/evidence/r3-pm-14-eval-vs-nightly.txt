@@ -1,0 +1,25 @@
+$ gh api .../runs/46161068211; grep gated rows from gh run view --log of 46261081886 and 46161068211
+baseline nightly 46161068211 schedule branch=main head_sha=213416bb18e7c8082e9a2a8d4a9e55a3a0984d6d conclusion=success
+--- B-ASK run 46261081886 (b604baf): retrieval row, gated rows, refusal reasons, verdict ---
+Hybrid RRF + Rerank      | 0.9850   | 0.9765   | 0.9707   | 0.6333   | 12129.28
+rerank via production /internal/rerank           |    1.0000 |     == 1.0 | PASS
+retrieval_coverage                               |    1.0000 |     == 1.0 | PASS
+recall@5 (Hybrid RRF + Rerank)                   |    0.9850 |     >= 0.8 | PASS
+hybrid+rerank beats BM25 & dense (MRR, NDCG@5)   |    1.0000 |     == 1.0 | PASS
+supported_citation_rate                          |    1.0000 |     >= 0.9 | PASS
+correct_refusal_rate                             |    1.0000 |    >= 0.95 | PASS
+ask_errors (answer + refusal sets)               |    0.0000 |       == 0 | PASS
+GATE: PASS
+refusal_reason counts    : {}
+--- nightly 46161068211 (213416b): same lines ---
+Hybrid RRF + Rerank      | 0.9850   | 0.9765   | 0.9707   | 0.6333   | 13668.17
+rerank via production /internal/rerank           |    1.0000 |     == 1.0 | PASS
+retrieval_coverage                               |    1.0000 |     == 1.0 | PASS
+recall@5 (Hybrid RRF + Rerank)                   |    0.9850 |     >= 0.8 | PASS
+hybrid+rerank beats BM25 & dense (MRR, NDCG@5)   |    1.0000 |     == 1.0 | PASS
+supported_citation_rate                          |    1.0000 |     >= 0.9 | PASS
+correct_refusal_rate                             |    1.0000 |    >= 0.95 | PASS
+ask_errors (answer + refusal sets)               |    0.0000 |       == 0 | PASS
+GATE: PASS
+refusal_reason counts    : {}
+

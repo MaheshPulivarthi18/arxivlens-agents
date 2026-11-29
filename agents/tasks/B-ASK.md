@@ -11,7 +11,7 @@
 | **Size estimate** | ~110 changed lines incl. tests: `rag.go` ~+25/−5, `rag_test.go` ~+75/−2, `README.md` 1 line. If it passes 150, say so in the PR (no split) |
 | **Absorbs** | AI-5 (KAN-25), plus the "Appendices" aux-section question (Mahesh, 2026-11-29: yes) |
 | **Branch** | `agent/ai/B-ASK` from `origin/main` (`41956e9` or later) |
-| **Status** | In QA (PR #136) |
+| **Status** | Ready to merge (PM APPROVE 2026-11-29 on `b604baf`; PR #136 raised) |
 
 ## Goal
 During a reranker outage (the ADR-0010 fallback leaves every `RerankScore` at 0), `/v1/ask` today answers from about
@@ -55,7 +55,7 @@ marked unchecked, and gives no answer. A section titled "Appendices" also gets t
   - `services/embedder/api.py` (the bi-encoder fallback). It is not decided; see Checklist.
 
 ## Acceptance criteria
-- [ ] AC1. Outage refusal, full path: `AskWith` with an LLM configured, `Quick: false`, and a fake searcher returning
+- [x] AC1. Outage refusal, full path: `AskWith` with an LLM configured, `Quick: false`, and a fake searcher returning
       6 hits all with `RerankScore == 0` returns:
       - `RefusalReason == "relevance_unavailable"`;
       - `Answer` equal to the exact ADR-0011 text;
@@ -64,11 +64,11 @@ marked unchecked, and gives no answer. A section titled "Appendices" also gets t
         `Supported == false`, `Score == 0`, and markers `1..K`;
       - `Claims == nil`, `AnswerKind == ""`, `PromptVersion == ""`;
       - **zero** calls on the fake embedder's `VerifyClaims` and `Rerank` and on the fake LLM.
-- [ ] AC2. Outage refusal, quick path: the same with `Quick: true`, and `SynthesisAvailable == false`.
-- [ ] AC3. Paper cap on the evidence: with 6 zero-score hits from 2 papers (4 + 2) and `maxCitations = 5`, the
+- [x] AC2. Outage refusal, quick path: the same with `Quick: true`, and `SynthesisAvailable == false`.
+- [x] AC3. Paper cap on the evidence: with 6 zero-score hits from 2 papers (4 + 2) and `maxCitations = 5`, the
       evidence is no larger than what `diversify` keeps. Assert the exact chunk IDs, so dropping the `diversify` call
       fails the test.
-- [ ] AC4. Scored pool still answers: a pool mixing ≥ 0.45 hits with 0-score hits doesn't trigger the outage
+- [x] AC4 (amended by pm-lead 2026-11-29 from QA r1 [spec] 4: the trigger-mutant row lives in the `AskWith` tests, since the trigger is in `AskWith`). Scored pool still answers: a pool mixing ≥ 0.45 hits with 0-score hits doesn't trigger the outage
       refusal and cites only the scored ones. Table rows in `TestFilterRelevantHits`:
       - `0` → dropped;
       - `-0.1` → dropped;
@@ -76,11 +76,11 @@ marked unchecked, and gives no answer. A section titled "Appendices" also gets t
       - `0.45` → kept;
       - one row where the only scored hit is `0.45` and the rest are 0, so a mutant that changes `> 0` to `>= 0`
         in the trigger, or drops the trigger, fails a named test.
-- [ ] AC5. Normal refusals unchanged:
+- [x] AC5. Normal refusals unchanged:
       - `TestAskRefusesWhenNothingPasses` passes **unmodified**, so all hits scored < 0.45 still give
         "No indexed papers are relevant to this question." with `citations: []` and no `refusal_reason`;
       - the ADR-0003 refusal tests pass unmodified.
-- [ ] AC6. "Appendices". Rows in `TestFilterRelevantHits`, each with rerank 0.6 unless stated:
+- [x] AC6. "Appendices". Rows in `TestFilterRelevantHits`, each with rerank 0.6 unless stated:
       - `"Appendices"` → dropped;
       - `"APPENDICES A–C"` → dropped;
       - `"Online Appendices"` → dropped;
@@ -88,15 +88,15 @@ marked unchecked, and gives no answer. A section titled "Appendices" also gets t
       - `"Appending results"` → kept (it is not an appendix);
       - `"Appendice"` → kept (pins that the match is the whole word stem `appendices`, not a prefix).
       - The existing `Appendix A` rows stay green.
-- [ ] AC7. Contract: `git diff origin/main -- internal/query/server.go evals/thresholds.json` is empty, and no JSON
+- [x] AC7. Contract: `git diff origin/main -- internal/query/server.go evals/thresholds.json` is empty, and no JSON
       tag changes in `rag.go`. `TestAskResponseShapeAndConstructor` passes unmodified. The README `/v1/ask` row
       lists `relevance_unavailable`.
-- [ ] AC8. `git grep -n EarlyRefusalThreshold` in the app repo prints nothing.
-- [ ] AC9. Coverage: `rag.go` per-file statement coverage ≥ 90%, measured with
+- [x] AC8. `git grep -n EarlyRefusalThreshold` in the app repo prints nothing.
+- [x] AC9. Coverage: `rag.go` per-file statement coverage ≥ 90%, measured with
       `go test -coverprofile=c.out ./internal/query/ && go tool cover -func=c.out | grep rag.go`. Paste the rows for
       `AskWith`, `filterRelevantHits` and `isAuxiliarySection`, and the file total. The package-wide `-cover`
       figure doesn't count.
-- [ ] AC10. Eval must not regress. Run `gh workflow run eval.yml --ref agent/ai/B-ASK` once on the final head and
+- [x] AC10. Eval must not regress. Run `gh workflow run eval.yml --ref agent/ai/B-ASK` once on the final head and
       quote the run ID. The job log must show:
       - `GATE: PASS`;
       - every gated retrieval and answer metric in the `eval_gate.py` table at or above the latest scheduled `main`
@@ -105,10 +105,10 @@ marked unchecked, and gives no answer. A section titled "Appendices" also gets t
       - `refusal_reason counts` has no `relevance_unavailable` key (the reranker is healthy in CI). If it shows one,
         stop and report: the trigger is firing on a healthy reranker;
       - `ask_error_count` no higher than on that nightly.
-- [ ] AC11. CI on the PR head is green: `Go (vet, gofmt, test, build)`, `Python M0 unit tests`,
+- [x] AC11. CI on the PR head is green: `Go (vet, gofmt, test, build)`, `Python M0 unit tests`,
       `Frontend (lint, test, build)` and `Agent ownership check`. `Full stack (compose + make test-full)` also runs,
       because `internal/**` changed: quote its conclusion.
-- [ ] AC12. Mutation, because this is relevance gating, the same risk class as ranking. QA runs these locally and
+- [x] AC12. Mutation, because this is relevance gating, the same risk class as ranking. QA runs these locally and
       never pushes them. Each must fail a named test:
       - M1: trigger `> 0` → `>= 0`;
       - M2: delete the trigger;
@@ -117,7 +117,7 @@ marked unchecked, and gives no answer. A section titled "Appendices" also gets t
       - M5: `filterRelevantHits` back to `> 0 &&`;
       - M6: drop the `appendices` clause;
       - M7: the `appendices` match → `appendi`.
-- [ ] Docs:
+- [x] Docs (PR part; the PRD part is on the Checklist):
       - README `/v1/ask` row (AC7).
       - pm-lead, after merge, in the next PRD docs PR:
         - Technical PRD §7.2 (`docs/PRD-Technical.md:285-286, :319`) gets the outage refusal and "appendix/appendices".
@@ -149,6 +149,7 @@ gh workflow run eval.yml --ref agent/ai/B-ASK   # AC10; then read the job log
 ```
 
 ## Notes
+- 2026-11-29 (pm-lead): **Final review: APPROVE** on `b604baf`. Eval run 46261081886 shows `GATE: PASS` with gated rows equal to nightly 46161068211 and no `relevance_unavailable`; CI 7/7; mutants 24/24; mergeable onto `main` `c2011a8`. Evidence r3-pm-13..15. PR #136 raised: ready for review, `ready-to-merge`. AC4 wording amended (QA [spec] 4).
 - 2026-11-29 (pm-lead): Specced from Mahesh's chat decisions (2026-11-29, 16:30 IST):
   - ADR-0011 "Refuse with evidence";
   - "a section titled 'Appendices' counts as auxiliary".
