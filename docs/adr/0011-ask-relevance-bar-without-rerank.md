@@ -1,9 +1,9 @@
 # ADR-0011: What `/v1/ask` does when no rerank score is available
 
-- **Status:** Proposed
+- **Status:** Accepted (Mahesh, 2026-11-29, in chat: refuse with evidence)
 - **Date:** 2026-11-03
 - **Deciders:** Mahesh Pulivarthi (only the human owner sets Accepted/Rejected)
-- **Blocks:** AI-5
+- **Blocks:** B-ASK (absorbs AI-5)
 
 ## Context
 Product PRD QA-5: "Refuse cleanly when no passage passes the relevance bar". Principle 2 (Product PRD §7): "A refusal
@@ -57,10 +57,31 @@ logged with a trace ID, not hidden. If outages turn out to be frequent, Option 2
 behind its threshold.
 
 ## Decision
-_(Filled by the human.)_
+
+**Sub-decision (Mahesh, 2026-11-29 17:18 IST, "as recommended"):** remove the bi-encoder fallback in `/internal/rerank`. With no cross-encoder loaded the endpoint returns 503, which triggers the ADR-0010 fallback and this refusal. It is built in B-ASK (#136).
+**Refuse with evidence** (Mahesh, 2026-11-29, 16:30 IST, in chat). When no rerank score exists (reranker outage, the
+ADR-0010 fallback), `/v1/ask` refuses with evidence in the ADR-0003 style, rather than using an RRF bar (Option 2) or
+answering from the unchecked hits (Option 3). This is Option 1, with evidence returned the way ADR-0003 refusals do.
+
+Implementation details (pm-lead, within this decision; written into B-ASK, change them on this PR if you disagree):
+- Trigger: `HybridSearch` returned ≥ 1 hit and **no** hit has `RerankScore > 0` (the ADR-0010 fallback leaves every
+  score at 0). A single hit with score ≤ 0 in a scored pool is just dropped by the 0.45 bar (`filterRelevantHits`).
+- Response: the existing refusal shape (ADR-0003/0018), with no new field. `refusal_reason` = `relevance_unavailable`
+  (one new value in the documented set), `answer` = *"The relevance check is unavailable right now, so no answer is
+  shown. The passages found are listed below, unchecked."*, and `citations` = the pool's top hits in RRF order (paper
+  cap, cut to `max_citations`), each `status: "unverified"`, `supported: false`, `score: 0`. `claims`,
+  `answer_kind` and `prompt_version` are absent. No verifier, extractor or LLM call is made.
+- Eval: an unknown or "unavailable" reason is an **error**, never a correct refusal (ADR-0003 case B rule).
+  `scripts/evaluate_answers.py` `classify` already maps unknown reasons to `error`. The frontend already shows the
+  server's text for an unknown reason (`SynthesisView.test.jsx`, "an unknown refusal reason shows the server text").
+- `EarlyRefusalThreshold` (unused) is deleted.
+- **Not decided in chat:** removing the bi-encoder fallback in `services/embedder/api.py` `/internal/rerank`
+  (Context, last bullet). When the cross-encoder fails to load, that path returns dot products > 0, so this refusal
+  never fires. pm-lead still recommends removing it (return 503 so the ADR-0010 fallback applies). B-ASK leaves
+  `api.py` alone unless you say yes; then it is about 30 lines in the same PR.
 
 ## Consequences
-- AI-5 (ai-engineer, `rag.go` + `rag_test.go`, plus `services/embedder/api.py` if the fallback removal is accepted)
+- B-ASK (ai-engineer, absorbs AI-5; `rag.go` + `rag_test.go`, plus `services/embedder/api.py` if the fallback removal is accepted)
   implements the chosen option and flips `TestFilterRelevantHits/zero_rerank_score_bypasses_relevance_cutoff`.
 - Product PRD QA-5 status: ◐ (fails open during reranker outages) until AI-5 merges. pm-lead will correct it in the next PRD docs PR.
 - Option 1: the frontend shows the new text like any refusal (no change needed); README API table unchanged.
