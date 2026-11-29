@@ -1,0 +1,10 @@
+$ bash -c gh api repos/MaheshPulivarthi18/ArxivLens/commits/29dbb385021310b177139fe436cdce708d538092/check-runs --jq ".check_runs[] | \"\(.name) | \(.status) | \(.conclusion) | job \(.id)\""
+Pinned digests resolve | completed | success | job 140880330675
+Agent ownership check | completed | success | job 140880330649
+Go (vet, gofmt, test, build) | completed | success | job 140880330611
+Full stack (compose + make test-full) | completed | success | job 140880330605
+Frontend (lint, test, build) | completed | success | job 140880330600
+DB (migrate twice, HNSW plan + recall) | completed | success | job 140880330470
+Python M0 unit tests | completed | success | job 140880330398
+
+[exit code 0]

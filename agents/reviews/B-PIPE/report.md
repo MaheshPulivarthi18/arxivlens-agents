@@ -228,3 +228,66 @@ Deferred: the coordinator asked for one combined check once both #133 and #134 p
 
 ## Checklist added to the ticket
 - QA nit 8 (W1/W2: pin `WithoutCancel` with a cancel-inside-Publish test). Being covered in #134.
+
+---
+
+# Part 2 (B-PIPE-2, PR #134) round 2 · head `29dbb385021310b177139fe436cdce708d538092` · 2026-11-29
+
+**Verdict: PASS on the code at `29dbb38`. Not mergeable yet:** the developer must rebase onto `main` (finding 5). The rebase is mechanical and is not a rework round. The QA check that follows it is limited to a diff-identity check and green CI on the new head.
+
+## Test results
+| Check | Source | Result |
+|---|---|---|
+| 7 CI jobs on `29dbb38` (against the old base `agent/backend/B-PIPE`) | CI, runs 2026-11-28 05:37 | all success ([p2r2-00](evidence/p2r2-00-ci-checks.png)) |
+| CI against `main` after the retarget | CI | **No run.** #134 is `mergeable_state=dirty`. #133 was **squash**-merged (`213416b`, 1 parent), so #134's history now conflicts with `main` in 8 files, and GitHub builds no merge ref, so `pull_request` CI can't run ([p2r2-03](evidence/p2r2-03-retarget-rebase.png)) |
+| Rework rows, `go test -race ./...`, `TestAdvisoryLock_Integration` + `TestPGStore_Integration` (PG16), vet, gofmt | local | all pass, 0 gofmt files ([p2r2-01](evidence/p2r2-01-rework-tests.png)) |
+| Simulated rebase: `bbb2657..29dbb38` applied to `origin/main` | local scratch worktree, never pushed | applies cleanly (11 files, +408/−50). `main`'s backend tree is byte-identical to `bbb2657`. vet/gofmt clean, `go test -race ./...` and the PG integration tests pass ([p2r2-03](evidence/p2r2-03-retarget-rebase.png)) |
+| Mutation: the same 69 mutants. L2/I8 anchors fixed in my copy (unused `holder`; zero timestamp via `source{Topic:, Partition:, Offset:}`, no `time` import) | local scratch copies, never pushed | **69/69 killed, 0 invalid, 0 survived** ([p2r2-02b](evidence/p2r2-02b-mutant-verdicts.png), [p2r2-02](evidence/p2r2-02-mutants.png)) |
+
+## Round-1 findings re-checked
+| # | Status | Evidence |
+|---|---|---|
+| 1 [blocking] Manager → `replayID` wiring | ✅ fixed | `TestReplayRawIDsPerRecord` (`{0: "RR", 1: "R"}`, p1 shifted by 1 h): each published ID `== replayID(source{topic, p, o, ts})` and they are pairwise distinct. **I7, I8, I9 killed by the PR's own test.** |
+| 2 [nit] lock release / lock error | ✅ fixed | `TestAdvisoryLock_Integration` now runs two rounds of "A locks, unlocks → B locks at once". `TestReplayLockErrorStops` checks the error, that it isn't `ErrLocked`, and 0 Watermarks/reads/publishes. **L8, L11, L12 killed.** |
+| 3 [nit] W1/W2 `WithoutCancel` | ✅ fixed | `TestReplayCommitSurvivesCancel`: the publisher cancels the ctx at the "ack", and `fakeStore.MarkResolved` now returns `ctx.Err()` like pgx. 0/0 is committed, the tail checkpoint is 2, and the lock is released. **W1, W2 killed.** This also closes #133 nit 8 (ticket Checklist). |
+| 4 observation | n/a | No action, as in round 1. |
+
+## New findings
+5. **[blocking-merge, process]** Rebase #134 onto `main` (`git rebase --onto origin/main bbb2657`) and force-push the branch (the developer's own PR branch). The squash merge of #133 left #134 conflicting, and no CI can run against `main` until this is done. QA's check afterwards:
+   - `git diff origin/main <new head>` must equal `git diff bbb2657 29dbb38` (11 files, 458 changed lines);
+   - all 7 CI jobs must be green on the new head.
+
+   No re-review of the code is needed if both hold.
+
+## Size
+458 changed lines vs its base, inside the ~800 bundle guideline, and easy to follow.
+
+## PM-equivalent check (combined, #133 + #134, product fit for OPS-2 / OPS-3)
+- **OPS-2, "an operator recovers failed papers" (Product PRD §5.3).** Met by the two PRs together:
+  - `dlq list` / `inspect` read to the end, page by `P/O` and give pasteable footers.
+  - `dlq replay` drains a DLQ of any size in `--limit N` steps, in (partition, offset) order, and resolves each record once.
+  - Records a filter skips stay eligible.
+  - A dry run shows exactly what a real run would publish, with the same IDs, and takes no lock.
+  - A second concurrent replay of the same DLQ is refused with the holder's pid and publishes nothing (stack-proven).
+  - A crashed holder frees the lock at once; a hung one is found and killed with the documented `pg_stat_activity` / `pg_terminate_backend` query.
+  - Replay without a migrated Postgres fails before touching Kafka and names `arxivlens migrate`.
+- **OPS-3, idempotency / no duplicate work.**
+  - Full envelopes keep their event_id.
+  - Raw payloads get a deterministic ULID per DLQ record, so a crash re-publish or an overlapping retry dedupes in the processor's L2 ledger and different raw records never collide (finding 1, now pinned).
+  - The checkpoint never passes an un-acked publish, and the commit survives Ctrl-C.
+  - L1/L3 are unchanged.
+- **Product principles:**
+  - Honest refusals: the lock message, the migrate hint, unreplayable records listed with a reason.
+  - Evidence first: every run prints the start checkpoints and watermarks and one `P/O` line per record.
+  - arXiv politeness (§9): the one-off `crawl` can no longer go below 3 s.
+- **Contracts:** migration 000004 only adds tables; envelope, `DLQPayload`, `events.py` and the HTTP API are unchanged; no ADR needed. The FYI for Mahesh about the raw-payload ULID time part is in #134's body and the README.
+- **Not in scope / open:**
+  - A permanently corrupt input re-enters the DLQ on every replay, as designed (Q5); the operator ends it with `--error-type` or by fixing the input.
+  - "Known-poison" handling would be new scope for Mahesh to decide on, not a ticket.
+- **After #134 merges:** pm-lead flips Product PRD OPS-2 to ✅ (docs PR).
+
+## Hand-off
+- #134 → backend-engineer for the rebase only (finding 5).
+- Then QA runs the diff-identity check and confirms CI green.
+- Then pm-lead final review (Large), raise, and Mahesh merges.
+- #133 is already merged (`213416b`).

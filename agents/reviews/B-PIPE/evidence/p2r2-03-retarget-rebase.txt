@@ -1,0 +1,33 @@
+$ bash /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa/reb.sh
+== PR #134 state after the retarget
+base=main head=29dbb385021310b177139fe436cdce708d538092 mergeable_state=dirty
+== #133 merge commit parents (1 = squash)
+1
+== workflow runs for head 29dbb38 (none newer than the pre-retarget runs)
+Image pins completed success 2026-11-28T05:37:32Z
+DB completed success 2026-11-28T05:37:32Z
+CI completed success 2026-11-28T05:37:32Z
+Full stack completed success 2026-11-28T05:37:32Z
+== merge 29dbb38 into origin/main (git merge-tree)
+CONFLICT (content): Merge conflict in .github/workflows/db.yml
+CONFLICT (content): Merge conflict in README.md
+CONFLICT (content): Merge conflict in cmd/arxivlens/dlq_test.go
+CONFLICT (content): Merge conflict in cmd/arxivlens/main.go
+CONFLICT (content): Merge conflict in internal/dlq/manager.go
+CONFLICT (content): Merge conflict in internal/dlq/manager_test.go
+CONFLICT (add/add): Merge conflict in internal/dlq/store.go
+CONFLICT (add/add): Merge conflict in internal/dlq/store_integration_test.go
+== backend tree of origin/main vs bbb2657 (empty = identical)
+== simulated rebase (scratch worktree only, never pushed): B-PIPE-2's diff bbb2657..29dbb38 applied to origin/main
+base 213416b B-PIPE-1: resumable DLQ replay (Postgres checkpoints), list/inspect polish, crawl politeness (#133)
+ 11 files changed, 408 insertions(+), 50 deletions(-)
+vet clean
+gofmt files: 0
+ok  	arxivlens/cmd/arxivlens	1.050s
+ok  	arxivlens/internal/crawler	1.364s
+ok  	arxivlens/internal/dlq	1.291s
+--- PASS: TestPGStore_Integration (0.65s)
+--- PASS: TestAdvisoryLock_Integration (0.13s)
+ok  	arxivlens/internal/dlq	1.788s
+
+[exit code 0]
