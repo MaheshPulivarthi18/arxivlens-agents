@@ -94,3 +94,9 @@ cd frontend && npx vitest run src/lib/bibtex.test.js               # c (CI: Fron
   year in /v1/ask citations, so the B-UI .bib export has authors". Blocked until ADR-0025 (shape) is Accepted.
   Checked on `41956e9`: the columns exist since `000001` and every ingest path writes them through
   `UpsertDiscoveredPaper`, so no migration is needed. Part order: a → b. c can go in parallel with a.
+- 2026-11-29 (frontend-engineer): part c: In QA, PR #137 (draft, `agent/frontend/B-CITE-c` @ `fedc539`, +90/−9 in
+  `bibtex.js`, `bibtex.test.js`, `fixtures.js`). ADR-0025 taken as Accepted per Mahesh (status PR arxivlens-agents #25;
+  the file on `main` still says Proposed). CI 5/5 green; the Frontend job runs 271/271 tests (`bibtex.test.js` 11) and
+  oxlint reports 0 warnings, the same as main. npm was not run locally (`ENOTFOUND registry.npmjs.org`). Extra beyond
+  the ACs: a name containing the word "and" is braced so BibTeX doesn't split it. README unchanged (it doesn't mention
+  the export). Parts a and b are not started.
