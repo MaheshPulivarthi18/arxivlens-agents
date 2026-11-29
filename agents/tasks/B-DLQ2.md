@@ -11,7 +11,7 @@
 | **Size estimate** | ~600 changed lines incl. tests: migration ~25, `internal/dlq/store.go` ~+70, `manager.go` ~+90, `cmd/arxivlens/main.go` ~+70, `manager_test.go` ~+200, `store_integration_test.go` ~+80, `cmd/arxivlens/dlq_test.go` ~+40, `tests/test_m4_chaos.py` ~+40, `db.yml` ~+10, `README.md` ~+15 |
 | **Absorbs** | The "DLQ known-poison" decision (B-PIPE-2 PM review, `agents/reviews/B-PIPE/report.md` › Decisions for Mahesh; B-PIPE-1 QA finding 4) |
 | **Branch** | `agent/backend/B-DLQ2` from `origin/main` |
-| **Status** | Ready (design stage) |
+| **Status** | Design, awaiting PM approval (`docs/design/B-DLQ2.md`) |
 
 ## Goal
 A permanently corrupt input (stack: `9999.00001`, corrupt PDF) comes back to the DLQ at a new offset every time it is
@@ -129,3 +129,4 @@ git diff origin/main -- shared/ 'migrations/000001*' 'migrations/000002*' 'migra
   - its `outcome` CHECK allows only `replayed`/`unreplayable`, so parked records get their own table (Q3) rather than
     an ALTER, which would need an ADR;
   - the latest migration is `000005_crawl_watermarks`.
+- 2026-11-29 (backend-engineer): Design written, `docs/design/B-DLQ2.md` (read on `41956e9`). Q1 verified for both DLQ writers (Go `consumer.go:168-176`, Python `kafka_client.py:102-106`): consumed bytes, no stop. Agrees with the Q2–Q9 defaults, with clarifications: a dry-run tally; the unpark publish counts as try 1 of N; unpark re-reads the copy from Kafka. Size ≈ 790 (above ~600: the fakes grow with `Store`). 3 open questions for pm-lead. Status: Design, awaiting PM approval; no code.
