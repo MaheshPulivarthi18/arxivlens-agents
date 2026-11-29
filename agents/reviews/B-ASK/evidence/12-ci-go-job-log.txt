@@ -1,0 +1,26 @@
+$ gh api repos/MaheshPulivarthi18/ArxivLens/actions/jobs/141322956882/logs | grep -n 'Run|ok|FAIL|error'
+2:2026-11-29T11:05:11.8277422Z ##[group]Runner Image Provisioner
+16:2026-11-29T11:05:11.8290819Z ##[group]Runner Image
+35:2026-11-29T11:05:13.0046279Z ##[group]Run actions/checkout@v4
+124:2026-11-29T11:05:14.1235895Z ##[group]Run actions/setup-go@v5
+207:2026-11-29T11:05:25.2318941Z ##[group]Run make lint-go
+212:2026-11-29T11:05:27.3117543Z ##[group]Run make test-go
+219:2026-11-29T11:06:11.1647446Z ok  	arxivlens/cmd/arxivlens	1.073s
+220:2026-11-29T11:06:13.2983545Z ok  	arxivlens/internal/arxiv	3.209s
+221:2026-11-29T11:06:13.2984255Z ok  	arxivlens/internal/config	1.019s
+222:2026-11-29T11:06:13.2984836Z ok  	arxivlens/internal/crawler	1.375s
+223:2026-11-29T11:06:13.2985386Z ok  	arxivlens/internal/db	1.026s
+224:2026-11-29T11:06:13.5053646Z ok  	arxivlens/internal/dlq	1.297s
+225:2026-11-29T11:06:13.6881999Z ok  	arxivlens/internal/downloader	1.127s
+226:2026-11-29T11:06:14.4788430Z ok  	arxivlens/internal/kafka	1.068s
+227:2026-11-29T11:06:16.3190754Z ok  	arxivlens/internal/llm	2.087s
+228:2026-11-29T11:06:16.3191930Z ok  	arxivlens/internal/llm/llmtest	1.124s
+229:2026-11-29T11:06:17.3023401Z ok  	arxivlens/internal/query	1.643s
+233:2026-11-29T11:06:18.9187167Z ##[group]Run go test -race -count=1 -v -coverprofile=c.out ./internal/kafka/ && go tool cover -func=c.out | grep consumer.go
+363:2026-11-29T11:06:21.0097542Z ok  	arxivlens/internal/kafka	1.074s	coverage: 63.7% of statements
+370:2026-11-29T11:06:21.1085582Z ##[group]Run go test -race -count=1 -v -coverprofile=llm.out ./internal/llm/... && go tool cover -func=llm.out
+629:2026-11-29T11:06:24.1846697Z ok  	arxivlens/internal/llm	2.021s	coverage: 96.6% of statements
+646:2026-11-29T11:06:24.1855520Z ok  	arxivlens/internal/llm/llmtest	1.120s	coverage: 100.0% of statements
+692:2026-11-29T11:06:24.2696934Z ##[group]Run make build-go
+719:2026-11-29T11:06:25.8205644Z Cleaning up orphan processes
+

@@ -1,0 +1,14 @@
+$ bash -c cd /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/mod && GOTOOLCHAIN=local GOFLAGS=-mod=mod GOPROXY=off go test -count=1 ./internal/query/ -run 'TestAskRefusesWhenNothingPasses|TestAskResponseShapeAndConstructor|TestAskRefuses|TestAskEarlyRefusalHasNoRefusalReason|TestRefusalEvidenceStatus|TestSynthesisRefusals|TestAskRerankFallbackLogsResponseTraceID|TestCitationQuote' -v 2>&1 | grep -E -- '^--- (PASS|FAIL)|^(ok|FAIL)'
+--- PASS: TestAskRefusesWhenNothingPasses (0.00s)
+--- PASS: TestAskResponseShapeAndConstructor (0.00s)
+--- PASS: TestAskRerankFallbackLogsResponseTraceID (0.00s)
+--- PASS: TestAskRefusesAllUnsupported (0.00s)
+--- PASS: TestAskRefusesVerificationUnavailable (0.00s)
+--- PASS: TestAskRefusesNoInRangeMarker (0.00s)
+--- PASS: TestAskEarlyRefusalHasNoRefusalReason (0.00s)
+--- PASS: TestRefusalEvidenceStatus (0.00s)
+--- PASS: TestCitationQuote (0.00s)
+--- PASS: TestSynthesisRefusals (0.00s)
+ok  	arxivlens/internal/query	0.010s
+
+[exit code 0]

@@ -1,0 +1,10 @@
+$ /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/tools/ratecov.sh /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/mod
+ok  	arxivlens/internal/query	0.017s	coverage: 84.0% of statements
+arxivlens/internal/query/rag.go:186:	AskWith			100.0%
+arxivlens/internal/query/rag.go:819:	anyRerankScore		100.0%
+arxivlens/internal/query/rag.go:831:	relevanceUnavailable	100.0%
+arxivlens/internal/query/rag.go:851:	filterRelevantHits	100.0%
+arxivlens/internal/query/rag.go:874:	isAuxiliarySection	100.0%
+rag.go file total: 448/452 statements = 99.1%
+
+[exit code 0]

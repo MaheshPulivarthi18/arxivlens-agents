@@ -1,0 +1,9 @@
+$ bash -c gh api repos/MaheshPulivarthi18/ArxivLens/commits/4b696a5f2961b90a578c3e97129be32cb7c83db7/check-runs --jq '.check_runs[] | "\(.name) | \(.status) | \(.conclusion) | \(.html_url)"'
+Full stack (compose + make test-full) | completed | success | https://github.com/MaheshPulivarthi18/ArxivLens/actions/runs/46255468409/job/141322957020
+Frontend (lint, test, build) | completed | success | https://github.com/MaheshPulivarthi18/ArxivLens/actions/runs/46255468308/job/141322956900
+Go (vet, gofmt, test, build) | completed | success | https://github.com/MaheshPulivarthi18/ArxivLens/actions/runs/46255468308/job/141322956882
+Agent ownership check | completed | success | https://github.com/MaheshPulivarthi18/ArxivLens/actions/runs/46255468308/job/141322956849
+DB (migrate twice, HNSW plan + recall) | completed | success | https://github.com/MaheshPulivarthi18/ArxivLens/actions/runs/46255468284/job/141322956776
+Python M0 unit tests | completed | success | https://github.com/MaheshPulivarthi18/ArxivLens/actions/runs/46255468308/job/141322956679
+
+[exit code 0]

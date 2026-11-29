@@ -1,0 +1,11 @@
+$ bash -c python3 -I /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/tools/classify_check.py /root/wt/qa-B-ASK; echo; grep -n 'ask_errors (answer' scripts/eval_gate.py
+REFUSAL_REASONS = {'all_citations_unsupported': 'refusal', 'verification_unavailable': 'error', 'insufficient_evidence': 'refusal'}
+refusal_reason=relevance_unavailable      citations=1 -> classify = error
+refusal_reason=relevance_unavailable      citations=0 -> classify = error
+refusal_reason=verification_unavailable   citations=1 -> classify = error
+refusal_reason=all_citations_unsupported  citations=1 -> classify = refusal
+refusal_reason=None                       citations=0 -> classify = refusal
+
+213:    checks.append(_check("ask_errors (answer + refusal sets)", a.get("ask_error_count"), "==", 0))
+
+[exit code 0]

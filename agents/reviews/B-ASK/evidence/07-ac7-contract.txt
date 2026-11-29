@@ -1,0 +1,11 @@
+$ bash -c echo '--- git diff --stat origin/main...HEAD -- internal/query/server.go evals/thresholds.json shared/:'; git diff --stat origin/main...HEAD -- internal/query/server.go evals/thresholds.json shared/; echo '(end)'; echo '--- added/removed lines with json tags in rag.go:'; git diff origin/main...HEAD -- internal/query/rag.go | grep -E '^[+-][^+-].*json:' ; echo '(end)'; echo '--- README /v1/ask row, the refusal_reason list:'; grep -n -o 'refusal_reason. is .all_citations_unsupported.*unverified.)' README.md; echo '--- README lines changed:'; git diff --numstat origin/main...HEAD -- README.md
+--- git diff --stat origin/main...HEAD -- internal/query/server.go evals/thresholds.json shared/:
+(end)
+--- added/removed lines with json tags in rag.go:
+(end)
+--- README /v1/ask row, the refusal_reason list:
+167:refusal_reason` is `all_citations_unsupported`, `verification_unavailable`, (LLM only) `insufficient_evidence` (ADR-0018, Proposed) or `relevance_unavailable` (ADR-0011: the relevance check (reranker) was unavailable; `citations` are the top retrieved passages, `unverified`)
+--- README lines changed:
+1	1	README.md
+
+[exit code 0]

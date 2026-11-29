@@ -1,0 +1,8 @@
+$ bash -c git log --oneline origin/main..HEAD; git diff --stat origin/main...HEAD
+4b696a5 B-ASK: /v1/ask refuses with evidence when the relevance check is down (ADR-0011); "Appendices" is auxiliary
+ README.md                  |   2 +-
+ internal/query/rag.go      |  62 +++++++++++++++----
+ internal/query/rag_test.go | 146 +++++++++++++++++++++++++++++++++++++++++++--
+ 3 files changed, 193 insertions(+), 17 deletions(-)
+
+[exit code 0]

@@ -1,0 +1,111 @@
+$ bash -c cd /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/mod && for f in $(cd /root/wt/qa-B-ASK && ls internal/query/{rag,rag_test,search,search_test,client,synthesis_test,search_provenance_test}.go); do printf '%s  ' $f; if cmp -s /root/wt/qa-B-ASK/$f $f; then echo identical-to-4b696a5; else echo DIFFERS; fi; done; diff -rq /root/wt/qa-B-ASK/internal/llm internal/llm && echo 'internal/llm identical'; diff -rq -x '*integration*' /root/wt/qa-B-ASK/internal/arxiv internal/arxiv && echo 'internal/arxiv identical'; echo '=== go.mod'; cat go.mod; echo '=== stubs/pgx/pgx.go'; cat stubs/pgx/pgx.go; echo '=== internal/db/db.go'; cat internal/db/db.go; go version; echo '=== mutation runner'; cat /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/tools/mutate.py
+internal/query/client.go  identical-to-4b696a5
+internal/query/rag.go  identical-to-4b696a5
+internal/query/rag_test.go  identical-to-4b696a5
+internal/query/search.go  identical-to-4b696a5
+internal/query/search_provenance_test.go  identical-to-4b696a5
+internal/query/search_test.go  identical-to-4b696a5
+internal/query/synthesis_test.go  identical-to-4b696a5
+internal/llm identical
+internal/arxiv identical
+=== go.mod
+module arxivlens
+
+go 1.24
+
+require github.com/jackc/pgx/v5 v5.0.0
+
+replace github.com/jackc/pgx/v5 => ./stubs/pgx
+=== stubs/pgx/pgx.go
+// QA stand-in: only the pgx surface internal/query/search.go compiles against. Never executed by unit tests.
+package pgx
+
+import "context"
+
+type TxAccessMode string
+
+const ReadOnly TxAccessMode = "read only"
+
+type TxOptions struct{ AccessMode TxAccessMode }
+
+type Rows interface {
+	Next() bool
+	Scan(dest ...any) error
+	Err() error
+	Close()
+}
+
+type Tx interface {
+	Rollback(ctx context.Context) error
+	Exec(ctx context.Context, sql string, args ...any) (struct{}, error)
+	Query(ctx context.Context, sql string, args ...any) (Rows, error)
+}
+=== internal/db/db.go
+// QA stand-in for arxivlens/internal/db: only the field search.go uses.
+package db
+
+import (
+	"context"
+
+	"github.com/jackc/pgx/v5"
+)
+
+type Pool interface {
+	BeginTx(ctx context.Context, o pgx.TxOptions) (pgx.Tx, error)
+}
+
+type DB struct{ Pool Pool }
+go version go1.24.7 linux/amd64
+=== mutation runner
+#!/usr/bin/env python3
+"""QA B-ASK mutation runner. Each mutant is one exact, once-only text replacement in a scratch copy of
+internal/query/rag.go (stub module, Go 1.24); the file is restored after each run. Prints killing tests."""
+import os, re, subprocess, sys
+MOD = sys.argv[1]
+RAG = os.path.join(MOD, "internal/query/rag.go")
+TRIG = "\tif len(hits) > 0 && !anyRerankScore(hits) {\n\t\treturn relevanceUnavailable(ctx, traceID, hits, maxCitations), nil\n\t}\n"
+M = [
+ ("M1", "trigger > 0 -> >= 0", "\t\tif h.RerankScore > 0 {\n\t\t\treturn true", "\t\tif h.RerankScore >= 0 {\n\t\t\treturn true"),
+ ("M2", "delete the trigger", TRIG, ""),
+ ("M3", "evidence status unverified -> unsupported", "newCitation(i+1, h, 0, StatusUnverified)", "newCitation(i+1, h, 0, StatusUnsupported)"),
+ ("M4", "drop diversify from the evidence", "\tpool = diversify(pool, DiversityWindow, PaperCap)\n", ""),
+ ("M5", "filterRelevantHits back to > 0 &&", "if h.RerankScore < 0.45 {", "if h.RerankScore > 0 && h.RerankScore < 0.45 {"),
+ ("M6", "drop the appendices clause", " ||\n\t\tstrings.Contains(lower, \"appendices\") ||", " ||"),
+ ("M7", "appendices match -> appendi", "strings.Contains(lower, \"appendices\")", "strings.Contains(lower, \"appendi\")"),
+ ("X1", "trigger without len(hits) > 0 (empty pool)", "if len(hits) > 0 && !anyRerankScore(hits) {", "if !anyRerankScore(hits) {"),
+ ("X2", "trigger reads only the first hit", "\tfor _, h := range hits {\n\t\tif h.RerankScore > 0 {\n\t\t\treturn true\n\t\t}\n\t}\n\treturn false", "\treturn hits[0].RerankScore > 0"),
+ ("X3", "evidence not sorted by poolRank", "\tsort.SliceStable(pool, func(i, j int) bool { return pool[i].poolRank < pool[j].poolRank })\n", ""),
+ ("X4", "evidence not cut to maxCitations", "\tpool = pool[:min(maxCitations, len(pool))]\n", ""),
+ ("X5", "evidence score 0 -> RRFScore", "newCitation(i+1, h, 0, StatusUnverified)", "newCitation(i+1, h, h.RRFScore, StatusUnverified)"),
+ ("X6", "evidence drops aux sections (aux rule applied)", "\tpool = diversify(pool, DiversityWindow, PaperCap)\n", "\tvar kept []SearchHit\n\tfor _, h := range pool {\n\t\tif !isAuxiliarySection(h.SectionTitle) {\n\t\t\tkept = append(kept, h)\n\t\t}\n\t}\n\tpool = diversify(kept, DiversityWindow, PaperCap)\n"),
+ ("X7", "appendices match case-sensitive on raw title", "strings.Contains(lower, \"appendices\")", "strings.Contains(title, \"appendices\")"),
+ ("X8", "refusal reason constant -> verification_unavailable", "RefusalReason: reasonRelevanceUnavailable}", "RefusalReason: reasonVerificationUnavailable}"),
+]
+orig = open(RAG).read()
+env = dict(os.environ, GOTOOLCHAIN="local", GOFLAGS="-mod=mod", GOPROXY="off")
+only = set(sys.argv[2:])
+killed = tried = 0
+try:
+    for mid, desc, old, new in M:
+        if only and mid not in only:
+            continue
+        n = orig.count(old)
+        if n != 1:
+            print(f"{mid} SKIP pattern found {n}x: {desc}"); continue
+        open(RAG, "w").write(orig.replace(old, new, 1))
+        tried += 1
+        p = subprocess.run(["go", "test", "-count=1", "./internal/query/"], cwd=MOD, env=env, capture_output=True, text=True)
+        out = p.stdout + p.stderr
+        fails = sorted(set(re.findall(r"--- FAIL: (\S+)", out)))
+        if p.returncode == 0:
+            print(f"{mid} SURVIVED  {desc}")
+        elif not fails:
+            print(f"{mid} BUILD-FAIL {desc}\n" + out[-800:])
+        else:
+            killed += 1
+            print(f"{mid} KILLED    {desc}\n      by: {', '.join(fails)}")
+finally:
+    open(RAG, "w").write(orig)
+print(f"killed {killed}/{tried}")
+
+[exit code 0]

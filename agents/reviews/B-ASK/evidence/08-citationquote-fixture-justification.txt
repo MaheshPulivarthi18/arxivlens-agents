@@ -1,0 +1,30 @@
+$ bash -c git diff -U0 origin/main...HEAD -- internal/query/rag_test.go | grep -E '^[-+].*(spread := |quote differing only in case)' | cut -c1-200; echo; /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/tools/revert_fixtures.sh /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/mod
+-	spread := []SearchHit{{ChunkID: 1, ArxivID: "2401.00001", Content: "Paper — Method\n\nWe show that the proposed\nmethod  improves [12] accuracy [3, 4] on every benchmark."}}
++	spread := []SearchHit{{ChunkID: 1, ArxivID: "2401.00001", RerankScore: 0.9, Content: "Paper — Method\n\nWe show that the proposed\nmethod  improves [12] accuracy [3, 4] on every benchmark."}}
+-		{"(d) quote differing only in case is unsupported", reply(fmt.Sprintf(cites12, "THE PROPOSED METHOD IMPROVES ACCURACY")), []SearchHit{{ChunkID: 1, Content: strings.ToUpper(hitContent("Method"))}, r
++		{"(d) quote differing only in case is unsupported", reply(fmt.Sprintf(cites12, "THE PROPOSED METHOD IMPROVES ACCURACY")), []SearchHit{{ChunkID: 1, RerankScore: 0.9, Content: strings.ToUpper(hitCont
+
+fixture lines with 'RerankScore: 0.9, Content:' before=2 after=0 (2 reverted)
+    rag_test.go:1315: (a) inline reference citations [{Marker:1 ArxivID:2401.00001 Title: ChunkID:1 Section: Content:Paper — Method
+    rag_test.go:1363: kind "quoted" citations [{Status:supported Quote:The Results section shows that the proposed method improves accuracy on every benchmark.}], want "synthesized" [{Status:supported Quote:THE PROPOSED METHOD IMPROVES ACCURACY}]
+    rag_test.go:1363: kind "" citations [{Status:unverified Quote:}], want "synthesized" [{Status:supported Quote:the proposed method improves accuracy on every}]
+--- FAIL: TestCitationQuote (0.00s)
+    --- PASS: TestCitationQuote/(b)_whitespace-varied_verbatim_quote_kept (0.00s)
+    --- PASS: TestCitationQuote/(c)_fabricated_quote_drops_the_only_claim (0.00s)
+    --- PASS: TestCitationQuote/(c)_case-changed_quote_drops_the_only_claim_(ADR-0014) (0.00s)
+    --- FAIL: TestCitationQuote/(d)_quote_differing_only_in_case_is_unsupported (0.00s)
+    --- FAIL: TestCitationQuote/(b)_quote_across_newline,_double_space_and_inline_refs_in_the_chunk_kept (0.00s)
+    --- PASS: TestCitationQuote/(c)_fabricated_quote_drops_that_claim_only (0.00s)
+    --- PASS: TestCitationQuote/(d)_quote_checked_per_citation;_the_failed_one_is_hidden (0.00s)
+    --- PASS: TestCitationQuote/(e)_empty_quote_is_no_quote (0.00s)
+    --- PASS: TestCitationQuote/(e)_whitespace_quote_is_no_quote (0.00s)
+    --- PASS: TestCitationQuote/(e)_marker-only_quote_is_no_quote (0.00s)
+    --- PASS: TestCitationQuote/(f)_raw-text_quote_of_an_escaped_chunk_kept (0.00s)
+    --- PASS: TestCitationQuote/(f)_claim_verbatim_only_in_the_escaped_text:_supported,_no_quote (0.00s)
+    --- PASS: TestCitationQuote/(g)_paraphrase_without_a_quote (0.00s)
+    --- PASS: TestCitationQuote/LLM_exact_match_quotes_the_claim (0.00s)
+FAIL
+FAIL	arxivlens/internal/query	0.005s
+FAIL
+
+[exit code 0]

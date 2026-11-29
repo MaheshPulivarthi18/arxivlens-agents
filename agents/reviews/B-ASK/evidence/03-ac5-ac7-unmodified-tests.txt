@@ -1,0 +1,14 @@
+$ /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-bask/tools/funcdiff.sh internal/query/rag_test.go:TestAskRefusesWhenNothingPasses internal/query/rag_test.go:TestAskResponseShapeAndConstructor internal/query/rag_test.go:TestAskRefusesAllUnsupported internal/query/rag_test.go:TestAskRefusesVerificationUnavailable internal/query/rag_test.go:TestAskRefusesNoInRangeMarker internal/query/rag_test.go:TestAskEarlyRefusalHasNoRefusalReason internal/query/rag_test.go:TestRefusalEvidenceStatus internal/query/synthesis_test.go:TestSynthesisRefusals internal/query/rag_test.go:TestAskRerankFallbackLogsResponseTraceID internal/query/rag_test.go:TestCitationQuote internal/query/rag_test.go:TestFilterRelevantHits
+TestAskRefusesWhenNothingPasses                            UNCHANGED main=bd6f5646eb936e0e head=bd6f5646eb936e0e lines=24
+TestAskResponseShapeAndConstructor                         UNCHANGED main=cd78e01f1a70dda7 head=cd78e01f1a70dda7 lines=49
+TestAskRefusesAllUnsupported                               UNCHANGED main=fafc0925e7507fd3 head=fafc0925e7507fd3 lines=21
+TestAskRefusesVerificationUnavailable                      UNCHANGED main=0821a8b19a5db6c3 head=0821a8b19a5db6c3 lines=49
+TestAskRefusesNoInRangeMarker                              UNCHANGED main=3b3e6c09d6916fe6 head=3b3e6c09d6916fe6 lines=29
+TestAskEarlyRefusalHasNoRefusalReason                      UNCHANGED main=40f3567eb10e307a head=40f3567eb10e307a lines=11
+TestRefusalEvidenceStatus                                  UNCHANGED main=739ec1dd32661f11 head=739ec1dd32661f11 lines=37
+TestSynthesisRefusals                                      UNCHANGED main=4fe7c04b22c56d2a head=4fe7c04b22c56d2a lines=20
+TestAskRerankFallbackLogsResponseTraceID                   UNCHANGED main=b0494e6748eff47a head=b0494e6748eff47a lines=37
+TestCitationQuote                                          CHANGED   main=df677ba11954b977 head=47c0eef518cafdfb lines=68
+TestFilterRelevantHits                                     CHANGED   main=54b11c236d876527 head=220f512d60c61356 lines=54
+
+[exit code 0]
