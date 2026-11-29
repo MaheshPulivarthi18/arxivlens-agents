@@ -8,7 +8,7 @@
 | **Depends on** | AI-1 (PR #10, test harness in `rag_test.go`), **ADR-0011 (Proposed, human decision)**; soft: RET-1 (#9) for the ADR-0010 fallback |
 | **Jira** | `KAN-n` (find with JQL `labels = "task-AI-5"`) |
 | **Design required** | no (small change in one file; the decision itself lives in ADR-0011) |
-| **Status** | Blocked (needs ADR-0011, still Proposed). Premise re-checked 2026-11-17 against `40dec5a`: unchanged |
+| **Status** | Absorbed into B-ASK (2026-11-29; ADR-0011 decided by Mahesh: refuse with evidence). See `agents/tasks/B-ASK.md` |
 
 ## Goal
 During a reranker outage, every hit has `RerankScore == 0`, so it skips the 0.45 relevance cutoff and `/v1/ask` answers
@@ -81,3 +81,4 @@ make eval   # when infra is available
   (`h.RerankScore > 0 && h.RerankScore < 0.45`), so during a reranker outage all ~20 pool hits survive and the top 5 by RRF order get answered.
   When ADR-0011 is decided, re-spec AC1/AC2 against this flow (the refusal must happen on the pool, before `diversify`), and the AI-14 #115
   boundary rows must merge first (same function). Still Blocked (needs ADR-0011, Proposed). ADR-0019/0020 don't decide it.
+- 2026-11-29 (pm-lead): **Absorbed into [B-ASK](B-ASK.md).** Mahesh decided ADR-0011 in chat ("refuse with evidence", ADR-0003 style). B-ASK re-specs the refusal on the pool (before `diversify`), returns the pool hits as `unverified` evidence with `refusal_reason: relevance_unavailable`, and adds the "Appendices" aux rule. KAN-25 closes with a pointer to B-ASK.

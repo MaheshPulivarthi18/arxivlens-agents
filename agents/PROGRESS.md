@@ -1231,3 +1231,14 @@ Format:
 - After #134 merges: B-PIPE → Done, and a docs PR for Product PRD OPS-2 → ✅.
 - 2026-11-29 15:30 IST · qa-reviewer · B-QUAL · #135 eval run 46241781978 green (`make eval` 44m13s / 75, `GATE: PASS`). Small-tier PASS; #135 raised (ready, `ready-to-merge`). #131 r2 nits in at `b9ad9da` (stride sample, PR body). Waiting on Mahesh: #134, #135.
 - 2026-11-29 16:30 IST · pm-lead · close-out · Mahesh asked to merge the ready PRs. #134 was already merged by Mahesh (`e16f40f`); #135 squash-merged (`41956e9`). B-PIPE and KAN-134 marked Done; the B-UI spec marked Done (#132). `main` merged into #131 (`1416998`) and eval dispatched (run 46254022956). PRD status docs PR arxivlens-agents #23 (OPS-2 ✅, UI-5 export). Board rewritten: after B-QUAL only EVAL-8 (Mahesh) and decisions remain.
+- 2026-11-29 17:30 IST · pm-lead · Mahesh's chat decisions (16:30 IST) recorded.
+  - ADR-0011 → Accepted ("refuse with evidence"), via PR arxivlens-agents #24 (`rules/adr-0011-accept`). The Decision section also lists the implementation details and an open sub-question: the bi-encoder fallback.
+  - New ADR-0025 (Proposed): `authors?` + `published_year?` on citations and search hits. Additive, no migration; the columns exist since `000001`.
+  - New specs:
+    - B-ASK (ai, Large without a design doc, ~110; absorbs AI-5 + "Appendices");
+    - B-DLQ2 (backend, Large with a design, ~600; known-poison parking, design questions Q1–Q9 with recommended defaults);
+    - B-CITE (backend → ai, frontend in parallel; 3 PRs because of the ownership check, ~210; Blocked on ADR-0025).
+  - ING-8: no-baseline merge recorded in B-QUAL (AC5 note, Notes).
+  - Board: 5 decision rows removed, ADR-0025 and the ADR-0011 sub-question added.
+  - Independence: B-ASK's files (`rag.go`, `rag_test.go`, README:167) don't overlap #131. B-DLQ2's build waits for B-ASK because both edit `README.md`.
+  - Jira not touched; the orchestrator creates the stories.

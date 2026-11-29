@@ -50,6 +50,7 @@ option, the follow-up is a few lines in `eval_gate.py` plus the key, done as a r
   `^v\d+$` version, CC BY / CC BY-SA / CC0 licence, unique IDs, ≥ 1 heading) and the baseline (micro and per-paper P/R/F1, commit SHA, row
   count) goes in `evals/EXTRACTION_BASELINE.md`. Otherwise the dataset test **skips** with the explicit reason "AC1 not met: no hand labels",
   `--help` works, the script exits 2 "could not run: dataset … not found", and the baseline file says how to label and run. **No labels written by an agent from memory.**
+  *Decided (Mahesh, 2026-11-29, 16:30 IST, in chat): merge the scorer **without** a hand-labelled baseline; the baseline comes later. So the "Otherwise" branch is the accepted outcome for this PR, and labels plus the baseline are not part of B-QUAL.*
 - [ ] AC6: `python3 -m pytest -q tests/test_evaluate_extraction.py tests/test_evals_data.py` is green, with output pasted. In CI the extraction tests run once B-PIPE's
   wildcard line is on `main`; before that, QA's local run of that command on the PR head is the evidence. CI `Python` light/ML, `Go`, and `Agent
   ownership check` (only `scripts/`, `evals/`, `tests/`) are green. Ruff (E,F,W, line length 130) is clean on added lines.
@@ -73,6 +74,7 @@ gh workflow run eval.yml --ref agent/ai/B-QUAL             # AC3, then read the 
 - [x] (backend, harness) `make eval` step timeout 45 -> 75 min, eval job 180 -> 210 min (main nightly 46161068211 used 44/45 min; #131's cpu-only search sample pushes it over). Draft PR ArxivLens #135 (`agent/backend/B-QUAL-ci`, head `765a290`). Must merge before #131's eval run can pass; then re-dispatch eval on #131.
 
 ## Notes
+- 2026-11-29 (pm-lead): **ING-8 decided.** Mahesh (2026-11-29, 16:30 IST, in chat): "merge B-QUAL's section-extraction scorer without a hand-labelled baseline; the baseline comes later." AC5's no-labels branch is the target: the dataset test skips with "AC1 not met: no hand labels", and the script exits 2. No AC changes. The hand-labelled baseline is later work and isn't ticketed until Mahesh asks for it. The B-QUAL row on the board is unchanged.
 - 2026-11-29 (ai-engineer): QA r2 nits on #131, head `b9ad9da` (+17/−9; 273 changed lines outside the carried commit). The cpu-only sample is now a deterministic `retrieval.jsonl[::4]` (20 queries, all five kinds); the line still prints `n=20/78 (cpu-only sample)`. The test asserts the exact stride and kind coverage; a local first-20 mutant fails it. The PR body is refreshed for rounds 1–2 with QA's proposed AC1 wording. Eval is not re-run: it waits for #135 to merge.
 - 2026-11-29 (ai-engineer): eval run 46110330465 on `32f1166` hit the 45-min `make eval` step timeout (search ~13 min on cpu-only). `2d197c6` (+61/−15): cpu-only times the first 20 queries + warm-up, `search_total`/`search_sample` recorded, line prints `n=20/78 (cpu-only sample)`; new cpu/mps/cuda test asserts exit 0 == `--skip-search`. Local mutants killed: M2 (5 tests fail), sample-off, sample-tail. 332 passed, 2 skipped. Eval re-dispatched: run 46234491265.
 - 2026-11-28 (ai-engineer): QA r1 rework on #131, head `32f1166` (+33/−6; 219 changed lines outside the carried commit). AC2 exit-code test now on a passing baseline, asserts 0 == 0; local mutant M2 killed (not pushed). `http.client.HTTPException` counted per call + test. PR body refreshed (AC3 run 46058471495: 9831/10092 ms cpu-only, GATE PASS). Item 4 → Checklist.
@@ -82,7 +84,7 @@ gh workflow run eval.yml --ref agent/ai/B-QUAL             # AC3, then read the 
   fusion FusionK=10 → top-5 ≤ 2 per paper), §7.2 (two stages, LLM only with `LLM_MODEL` and not quick, quoted answers, quote/NLI verification,
   ADR-0003 refusals), §11 roadmap, §12; Product PRD ING-6 ✅ (QA-4/QA-8 were already ✅); new ADR-0022 (quote/NLI verification), 0023 (quoted
   answers), 0024 (opt-in LLM, local Ollama, qwen2.5:3b-instruct), recorded as Accepted from Mahesh's #44/#46; ADR-0015 Superseded by §9.
-- ING-8 hand labels are a **decision for Mahesh**: label about 10 CC-licensed corpus papers (he inspected 77 PDFs by hand for #42), or name someone, or accept
+- ING-8 hand labels were a **decision for Mahesh** (decided 2026-11-29, see the newest Notes entry): label about 10 CC-licensed corpus papers (he inspected 77 PDFs by hand for #42), or name someone, or accept
   merging the scorer without a baseline. Agents in this sandbox can't reach arxiv.org.
 - AI-5 remains `Blocked (needs ADR-0011)`. Since #119 the relevance cutoff runs over the whole pool, so during a reranker outage `/v1/ask` answers
   from about 20 unchecked hits (citation verification still runs). It is on the decisions list.
