@@ -68,9 +68,11 @@ gh workflow run eval.yml --ref agent/ai/B-QUAL             # AC3, then read the 
 ```
 
 ## Checklist
-- [ ] (QA r1 optional item 4, for pm-lead) On `cpu-only`, `/v1/search` timing adds ~13 min to eval.yml (79 × ~10 s). A fixed sample (first 20 queries) on cpu-only would need AC1's "once per query" reworded; not done in r1.
+- [ ] (pm-lead) AC1 says "once per `retrieval.jsonl` query"; since `2d197c6` the cpu-only profile times the first 20 (eval.yml step timeout; coordinator 2026-11-29). GPU profiles still time all 78. Reword AC1 or reject.
+- [ ] (pm-lead) Code outside the carried commit is now 265 changed lines (cap ~200 in the PM decision); the growth is QA r1 rework + the cpu-only sample.
 
 ## Notes
+- 2026-11-29 (ai-engineer): eval run 46110330465 on `32f1166` hit the 45-min `make eval` step timeout (search ~13 min on cpu-only). `2d197c6` (+61/−15): cpu-only times the first 20 queries + warm-up, `search_total`/`search_sample` recorded, line prints `n=20/78 (cpu-only sample)`; new cpu/mps/cuda test asserts exit 0 == `--skip-search`. Local mutants killed: M2 (5 tests fail), sample-off, sample-tail. 332 passed, 2 skipped. Eval re-dispatched: run 46234491265.
 - 2026-11-28 (ai-engineer): QA r1 rework on #131, head `32f1166` (+33/−6; 219 changed lines outside the carried commit). AC2 exit-code test now on a passing baseline, asserts 0 == 0; local mutant M2 killed (not pushed). `http.client.HTTPException` counted per call + test. PR body refreshed (AC3 run 46058471495: 9831/10092 ms cpu-only, GATE PASS). Item 4 → Checklist.
 - 2026-11-28 (ai-engineer): built as draft PR ArxivLens #131 (head `f9434b2`). Commits: (1) `77adfcc` verbatim `cherry-pick -x d2ad9c5` +754, (2) `81c2e8a` rebase edits +18/−2, (3) `972a90f` search timing +155/−5, (4) `f9434b2` docs +11/−1; 192 changed lines outside (1). Local: 328 passed, 2 skipped (`tests/test_evals_data.py`, `tests/test_evaluate_extraction.py`); ruff clean; ownership OK (942-line warning, waived by PM). AC3: eval.yml dispatched, run 46058471495 (QA quotes the line). No hand labels (still Mahesh's decision).
 - 2026-11-28 (pm-lead): design approved as ONE PR (the cap is waived for the carried scorer), with 3 conditions (`docs/design/B-QUAL.md` › PM decision).
