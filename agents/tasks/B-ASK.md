@@ -124,7 +124,7 @@ marked unchecked, and gives no answer. A section titled "Appendices" also gets t
         - Product PRD QA-5 keeps ✅, now true during outages too (until this PR it fails open).
 
 ## Checklist
-- [ ] (Mahesh, open on arxivlens-agents PR #24) Remove the bi-encoder fallback in `services/embedder/api.py`
+- [ ] (decided by Mahesh 2026-11-29 17:18 IST: **yes, remove it**; in progress on #136) Remove the bi-encoder fallback in `services/embedder/api.py`
       `/internal/rerank`, so that "no cross-encoder" means 503, which triggers the ADR-0010 fallback and therefore
       this refusal? While that fallback exists, a reranker that failed to load returns dot products > 0, and the new
       refusal never fires. If he says yes before QA, add it to this PR:

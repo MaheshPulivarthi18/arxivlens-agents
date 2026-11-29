@@ -1255,3 +1255,4 @@ Format:
     - C5: build after B-ASK merges.
   - Ticket AC7, AC8 and the size estimate are amended; the board row is updated.
 - 2026-11-29 · ai-engineer · B-ASK · Draft ArxivLens PR #136 (`4b696a5`, 210 lines): ADR-0011 `relevance_unavailable` refusal with evidence, 0-score hits dropped, "Appendices" auxiliary, `EarlyRefusalThreshold` deleted, README row. CI 6/6 green; local coverage of `rag.go` 99.1%; M1–M7 killed locally. AC10 eval not dispatched (left for QA/PM). `api.py` fallback not touched (undecided). Jira not touched.
+- 2026-11-29 17:25 IST · pm-lead · decisions · Mahesh accepted ADR-0025 (PR #25) and chose to remove the `/internal/rerank` bi-encoder fallback (ADR-0011 sub-decision, added to PR #24). B-ASK #136 back in rework; stale eval 46256581005 cancelled. B-CITE unblocked, part c (frontend) started. KAN-138 In Progress, KAN-136 In Progress.

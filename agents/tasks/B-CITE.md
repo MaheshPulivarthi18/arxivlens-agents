@@ -11,7 +11,7 @@
 | **Size estimate** | ~210 changed lines incl. tests: a ~90 (`search.go` ~25, `search_provenance_integration_test.go` ~40, `search_test.go` ~15, README 2 rows), b ~40 (`rag.go` ~10, `rag_test.go` ~30), c ~80 (`bibtex.js` ~20, `bibtex.test.js` ~50, fixtures ~10) |
 | **Absorbs** | The "Citation authors/year (new scope)" decision row (board, 2026-11-29) |
 | **Branches** | `agent/backend/B-CITE`, `agent/ai/B-CITE`, `agent/frontend/B-CITE` |
-| **Status** | Blocked (needs ADR-0025) |
+| **Status** | In Progress: ADR-0025 accepted by Mahesh 2026-11-29 (PR #25). Part c (frontend) building; part a after B-ASK #136 merges (README overlap); part b after a |
 
 ## Goal
 The `.bib` file the answer page exports (B-UI, #132) has no `author` field today ("ArxivLens does not return authors
