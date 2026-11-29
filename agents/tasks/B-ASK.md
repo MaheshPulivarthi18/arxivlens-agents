@@ -6,12 +6,12 @@
 | **Priority** | P1 (QA-5 honest refusal; Product PRD §7 principle 2 "a refusal beats a confident hallucination"; QA-6) |
 | **PRD ref** | Product PRD QA-5, QA-6; Technical PRD §7.2; ADR-0011 (Accepted, Mahesh 2026-11-29, in chat: "refuse with evidence"; recorded in arxivlens-agents PR #24); ADR-0003/0018 (refusal shape) |
 | **Depends on** | ADR-0011 decided (Mahesh, chat 2026-11-29; status PR #24). No open PR touches `rag.go`/`rag_test.go`/`README.md`: #131 (B-QUAL) changes only `evals/`, `scripts/eval_gate.py`, `scripts/evaluate_*.py`, `tests/test_evals_data.py`, `tests/test_evaluate_extraction.py` (checked with `git diff --name-only origin/main origin/agent/ai/B-QUAL`, 2026-11-29) |
-| **Jira** | `KAN-n` (one story; `labels = "task-B-ASK"`); KAN-25 (AI-5) and KAN-26 (ADR-0011) close with a pointer here |
+| **Jira** | KAN-136 (one story; `labels = "task-B-ASK"`); KAN-25 (AI-5) and KAN-26 (ADR-0011) close with a pointer here |
 | **Tier** | **Large, no design doc.** About 100 lines, but it adds one value (`relevance_unavailable`) to the documented `refusal_reason` set of the HTTP contract. No new field, route or type, and the shape is the ADR-0003 refusal. ADR-0011's Decision (Accepted) fixes the trigger, value, text and evidence, so it is the approved design. Review: QA, then pm-lead |
 | **Size estimate** | ~110 changed lines incl. tests: `rag.go` ~+25/−5, `rag_test.go` ~+75/−2, `README.md` 1 line. If it passes 150, say so in the PR (no split) |
 | **Absorbs** | AI-5 (KAN-25), plus the "Appendices" aux-section question (Mahesh, 2026-11-29: yes) |
 | **Branch** | `agent/ai/B-ASK` from `origin/main` (`41956e9` or later) |
-| **Status** | Ready |
+| **Status** | In QA (PR #136) |
 
 ## Goal
 During a reranker outage (the ADR-0010 fallback leaves every `RerankScore` at 0), `/v1/ask` today answers from about
@@ -160,3 +160,11 @@ gh workflow run eval.yml --ref agent/ai/B-ASK   # AC10; then read the job log
   Why the trigger is "no score > 0" and not a flag from `HybridSearch`: a flag would change `search.go` (backend). The
   cross-encoder's sigmoid is computed in fp32 (`api.py:99`), so a healthy reranker returning exactly 0 for *every* pool
   hit isn't a realistic case. AC10's "no `relevance_unavailable` in CI" is the check on that.
+- 2026-11-29 (ai-engineer): Built on `agent/ai/B-ASK`, draft ArxivLens PR #136, head `4b696a5`.
+  - 210 changed lines (193+/17−, tests 146), above the ~110 estimate. Not split, as the spec says.
+  - CI green on `4b696a5`: Go, Python M0, Frontend, Agent ownership, DB, Full stack (run 46255468409).
+  - Local (Go 1.24 stdlib-only scratch module with `pgx`/`db` stubs): vet/test pass; `rag.go` coverage 448/452 = 99.1%
+    (`AskWith`, `filterRelevantHits`, `isAuxiliarySection` 100%); author self-check M1–M7 all killed (QA re-runs).
+  - Two `TestCitationQuote` fixtures had no rerank score and relied on the old 0-bypass; they now carry 0.9 (assertions unchanged).
+  - AC10 not run: the eval workflow is dispatch-only and the author was told not to dispatch it. QA/pm-lead dispatches it once on the final head.
+  - api.py: out of scope, ADR-0011 sub-question open (Checklist item stays pending).

@@ -1254,3 +1254,4 @@ Format:
     - C4: README content;
     - C5: build after B-ASK merges.
   - Ticket AC7, AC8 and the size estimate are amended; the board row is updated.
+- 2026-11-29 · ai-engineer · B-ASK · Draft ArxivLens PR #136 (`4b696a5`, 210 lines): ADR-0011 `relevance_unavailable` refusal with evidence, 0-score hits dropped, "Appendices" auxiliary, `EarlyRefusalThreshold` deleted, README row. CI 6/6 green; local coverage of `rag.go` 99.1%; M1–M7 killed locally. AC10 eval not dispatched (left for QA/PM). `api.py` fallback not touched (undecided). Jira not touched.
