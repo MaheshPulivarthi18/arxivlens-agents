@@ -1,0 +1,8 @@
+$ bash -c gh api repos/MaheshPulivarthi18/ArxivLens/commits/fedc539a45c23feb3d6bd7703e86ac7dff5694c3/check-runs --jq '.check_runs[] | "\(.name) | \(.status) | \(.conclusion) | job \(.id) | head \(.head_sha)"'
+Go (vet, gofmt, test, build) | completed | success | job 141335167859 | head fedc539a45c23feb3d6bd7703e86ac7dff5694c3
+Agent ownership check | completed | success | job 141335167857 | head fedc539a45c23feb3d6bd7703e86ac7dff5694c3
+Frontend (lint, test, build) | completed | success | job 141335167784 | head fedc539a45c23feb3d6bd7703e86ac7dff5694c3
+Python M0 unit tests | completed | success | job 141335167555 | head fedc539a45c23feb3d6bd7703e86ac7dff5694c3
+DB (migrate twice, HNSW plan + recall) | completed | success | job 141335167419 | head fedc539a45c23feb3d6bd7703e86ac7dff5694c3
+
+[exit code 0]

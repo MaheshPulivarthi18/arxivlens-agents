@@ -1,0 +1,27 @@
+$ bash -c echo '$ git diff --stat origin/main...HEAD'; git diff --stat 41956e9...fedc539; echo; echo '$ git diff --name-only 41956e9...fedc539 | grep -v ^frontend/ (expect nothing)'; git diff --name-only 41956e9...fedc539 | grep -v '^frontend/' || echo '(none)'; echo; echo '$ git diff 41956e9...fedc539 -- migrations/ shared/ | wc -l'; git diff 41956e9...fedc539 -- migrations/ shared/ | wc -l; echo; echo '$ removed lines in bibtex.test.js (only - lines)'; git diff 41956e9...fedc539 -- frontend/src/lib/bibtex.test.js | grep -E '^-[^-]'; echo; echo '$ git grep -n -i bib README.md (expect nothing)'; git grep -n -i bib README.md || echo '(none)'; echo; echo '$ ownership job 141335167857'; gh api repos/MaheshPulivarthi18/ArxivLens/actions/jobs/141335167857/logs | grep -E 'Ownership|HEAD_REF'
+$ git diff --stat origin/main...HEAD
+ frontend/src/lib/bibtex.js      | 37 ++++++++++++++++++++++------
+ frontend/src/lib/bibtex.test.js | 54 +++++++++++++++++++++++++++++++++++++++--
+ frontend/src/test/fixtures.js   |  8 ++++++
+ 3 files changed, 90 insertions(+), 9 deletions(-)
+
+$ git diff --name-only 41956e9...fedc539 | grep -v ^frontend/ (expect nothing)
+(none)
+
+$ git diff 41956e9...fedc539 -- migrations/ shared/ | wc -l
+0
+
+$ removed lines in bibtex.test.js (only - lines)
+-import { arxivYear, bibKey, bibEntry, bibFile, bibFilename, bibEscape } from './bibtex';
+-import { supportedCitation, unsupportedCitation, unverifiedCitation } from '../test/fixtures';
+
+$ git grep -n -i bib README.md (expect nothing)
+(none)
+
+$ ownership job 141335167857
+2026-11-29T11:52:04.6729293Z ##[group]Run .github/scripts/ownership-check.sh "origin/$BASE_REF" "$HEAD_REF"
+2026-11-29T11:52:04.6731541Z [36;1m.github/scripts/ownership-check.sh "origin/$BASE_REF" "$HEAD_REF"[0m
+2026-11-29T11:52:04.6853890Z   HEAD_REF: agent/frontend/B-CITE-c
+2026-11-29T11:52:04.7268682Z Ownership OK for role=frontend (99 changed lines)
+
+[exit code 0]

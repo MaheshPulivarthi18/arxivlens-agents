@@ -1,0 +1,66 @@
+$ bash -c cd /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-cite-c && rm -rf pr && mkdir pr && git -C /root/wt/qa-B-CITE-c archive fedc539 frontend/src | tar -x -C pr && git -C /root/wt/qa-B-CITE-c show 41956e9:frontend/src/lib/bibtex.test.js > pr/frontend/src/lib/mainbase.test.js && for t in bibtex mainbase; do /opt/npm-tools/node_modules/.bin/esbuild entry-$t.js --bundle --platform=node --format=esm --alias:vitest=./shim/vitest.js --outfile=out-$t.mjs --log-level=warning && node out-$t.mjs; done; echo; echo '--- harness control: PR code with join(" and ") -> join(", ") must fail tests'; rm -rf ctl && cp -r pr ctl && sed -i "s/join(' and ')/join(', ')/" ctl/frontend/src/lib/bibtex.js && /opt/npm-tools/node_modules/.bin/esbuild entry-ctl.js --bundle --platform=node --format=esm --alias:vitest=./shim/vitest.js --outfile=out-ctl.mjs --log-level=warning && node out-ctl.mjs | grep -E 'FAIL|control'; rm -rf ctl; echo; for f in shim/vitest.js entry-bibtex.js entry-mainbase.js entry-ctl.js; do echo "===== $f"; cat $f; done
+  PASS bibtex > year comes from the arXiv ID only
+  PASS bibtex > keys are stable: "arxiv" + ID without version and punctuation
+  PASS bibtex > writes an @misc entry with eprint, archivePrefix, year and url, and nothing invented
+  PASS bibtex > escapes { } & % $ # _ and backslash in titles
+  PASS bibtex > one entry per paper; a written answer exports supported citations only
+  PASS bibtex > writes author joined with " and " and year from published_year
+  PASS bibtex > escapes BibTeX specials in author names and braces a name holding the word "and"
+  PASS bibtex > writes no author line when authors is absent, empty, blank or not an array
+  PASS bibtex > falls back to the arXiv ID year unless published_year is an integer >= 1991; the API year wins
+  PASS bibtex > the header says some entries have no author only when one does
+  PASS bibtex > filename is arxivlens-YYYYMMDD-HHMMSS.bib in local time
+bibtex: 11 passed, 0 failed (11 tests)
+  PASS bibtex > year comes from the arXiv ID only
+  PASS bibtex > keys are stable: "arxiv" + ID without version and punctuation
+  PASS bibtex > writes an @misc entry with eprint, archivePrefix, year and url, and nothing invented
+  PASS bibtex > escapes { } & % $ # _ and backslash in titles
+  PASS bibtex > one entry per paper; a written answer exports supported citations only
+  PASS bibtex > filename is arxivlens-YYYYMMDD-HHMMSS.bib in local time
+mainbase: 6 passed, 0 failed (6 tests)
+
+--- harness control: PR code with join(" and ") -> join(", ") must fail tests
+  FAIL bibtex > writes author joined with " and " and year from published_year
+  FAIL bibtex > escapes BibTeX specials in author names and braces a name holding the word "and"
+control: join with comma: 9 passed, 2 failed (11 tests)
+
+===== shim/vitest.js
+// Minimal stand-in for vitest's describe/it/expect (logic check only; CI Vitest is the pass/fail).
+const tests = [];
+let prefix = '';
+export function describe(name, fn) { const p = prefix; prefix = p + name + ' > '; fn(); prefix = p; }
+export function it(name, fn) { tests.push([prefix + name, fn]); }
+const fmt = (v) => JSON.stringify(v);
+function matchers(actual, neg) {
+  const ok = (cond, msg) => { if (neg ? cond : !cond) throw new Error((neg ? 'NOT ' : '') + msg); };
+  return {
+    toBe: (e) => ok(Object.is(actual, e), `toBe: ${fmt(actual)} vs ${fmt(e)}`),
+    toBeNull: () => ok(actual === null, `toBeNull: ${fmt(actual)}`),
+    toContain: (e) => ok(String(actual).includes(e), `toContain ${fmt(e)} in ${fmt(actual)}`),
+    toMatch: (re) => ok(re.test(String(actual)), `toMatch ${re} on ${fmt(actual)}`),
+    toHaveLength: (n) => ok(actual != null && actual.length === n, `toHaveLength ${n}: ${fmt(actual)}`),
+  };
+}
+export function expect(actual) { const m = matchers(actual, false); m.not = matchers(actual, true); return m; }
+export function run(label) {
+  let pass = 0, fail = 0;
+  for (const [n, fn] of tests) {
+    try { fn(); pass++; console.log(`  PASS ${n}`); } catch (e) { fail++; console.log(`  FAIL ${n}\n       ${e.message}`); }
+  }
+  console.log(`${label}: ${pass} passed, ${fail} failed (${tests.length} tests)`);
+  if (fail) process.exitCode = 1;
+}
+===== entry-bibtex.js
+import './pr/frontend/src/lib/bibtex.test.js';
+import { run } from 'vitest';
+run('bibtex');
+===== entry-mainbase.js
+import './pr/frontend/src/lib/mainbase.test.js';
+import { run } from 'vitest';
+run('mainbase');
+===== entry-ctl.js
+import './ctl/frontend/src/lib/bibtex.test.js';
+import { run } from 'vitest';
+run('control: join with comma');
+
+[exit code 0]

@@ -1,0 +1,39 @@
+$ bash -c cd /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-cite-c && rm -rf main && mkdir main && git -C /root/wt/qa-B-CITE-c archive 41956e9 frontend/src | tar -x -C main && /opt/npm-tools/node_modules/.bin/esbuild diff-probe.js --bundle --platform=node --format=esm --outfile=diff-probe.mjs --log-level=warning && node diff-probe.mjs; echo; echo '===== diff-probe.js'; cat diff-probe.js
+bibEntry without new fields: 8 identical, 0 different (of 8)
+bibFile {} n=8: count 6=6 true; body after header identical: true
+   main header: % ArxivLens export. Author fields are not included: ArxivLens does not return authors yet; see each url.
+   pr header:   % ArxivLens export. Some entries have no author: ArxivLens had no author data for them; see each url.
+bibFile {"answerKind":"quoted"} n=8: count 6=6 true; body after header identical: true
+   main header: % ArxivLens export. Author fields are not included: ArxivLens does not return authors yet; see each url.
+   pr header:   % ArxivLens export. Some entries have no author: ArxivLens had no author data for them; see each url.
+bibFile {"answerKind":"synthesized"} n=8: count 4=4 true; body after header identical: true
+   main header: % ArxivLens export. Author fields are not included: ArxivLens does not return authors yet; see each url.
+   pr header:   % ArxivLens export. Some entries have no author: ArxivLens had no author data for them; see each url.
+bibFile {} n=1: count 1=1 true; body after header identical: true
+   main header: % ArxivLens export. Author fields are not included: ArxivLens does not return authors yet; see each url.
+   pr header:   % ArxivLens export. Some entries have no author: ArxivLens had no author data for them; see each url.
+
+===== diff-probe.js
+import * as PR from './pr/frontend/src/lib/bibtex.js';
+import * as MAIN from './main/frontend/src/lib/bibtex.js';
+import * as F from './main/frontend/src/test/fixtures.js';
+// Citations WITHOUT authors/published_year: main's fixtures plus odd IDs/titles.
+const base = [F.supportedCitation, F.unsupportedCitation, F.unverifiedCitation,
+  { ...F.supportedCitation, arxiv_id: 'cs/0601001v2', title: 'R&D_50% {x} #1 $y \\z' },
+  { ...F.supportedCitation, arxiv_id: 'hep-th/9901001' }, { ...F.supportedCitation, arxiv_id: 'nope', title: '' },
+  { ...F.supportedCitation, arxiv_id: '' }, { ...F.supportedCitation, arxiv_id: ' 2401.01234v3 ' }];
+let same = 0, diff = 0;
+for (const c of base) {
+  const a = MAIN.bibEntry(c), b = PR.bibEntry(c);
+  if (a === b) same++; else { diff++; console.log('DIFF bibEntry', JSON.stringify(c.arxiv_id), '\n main:', a, '\n pr:  ', b); }
+}
+console.log(`bibEntry without new fields: ${same} identical, ${diff} different (of ${base.length})`);
+const sets = [[base, {}], [base, { answerKind: 'quoted' }], [base, { answerKind: 'synthesized' }], [[F.supportedCitation], {}]];
+for (const [cits, opt] of sets) {
+  const a = MAIN.bibFile(cits, opt), b = PR.bibFile(cits, opt);
+  const [ha, ...ra] = a.text.split('\n'), [hb, ...rb] = b.text.split('\n');
+  console.log(`bibFile ${JSON.stringify(opt)} n=${cits.length}: count ${a.count}=${b.count} ${a.count === b.count}; body after header identical: ${ra.join('\n') === rb.join('\n')}`);
+  console.log(`   main header: ${ha}\n   pr header:   ${hb}`);
+}
+
+[exit code 0]

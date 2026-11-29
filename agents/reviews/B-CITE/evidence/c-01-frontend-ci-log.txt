@@ -1,0 +1,24 @@
+$ bash -c for j in 141335167784 141318313301; do echo "===== Frontend (lint, test, build) job $j"; gh api repos/MaheshPulivarthi18/ArxivLens/actions/jobs/$j/logs | sed 's/\x1b\[[0-9;]*m//g' | grep -E 'HEAD is now|Run npm|Found [0-9]+ warnings|Test Files|Tests +[0-9]+|bibtex.test|built in|##\[error\]'; done
+===== Frontend (lint, test, build) job 141335167784
+2026-11-29T11:52:04.9317839Z HEAD is now at 44d3dfe Merge fedc539a45c23feb3d6bd7703e86ac7dff5694c3 into 41956e976dd727aac818370b46fbaf9fb045b826
+2026-11-29T11:52:06.6653107Z ##[group]Run npm ci
+2026-11-29T11:52:11.5183719Z ##[group]Run npm run lint
+2026-11-29T11:52:11.7159557Z Found 0 warnings and 0 errors.
+2026-11-29T11:52:11.7416402Z ##[group]Run npm test
+2026-11-29T11:52:20.7944014Z  ✓ src/lib/bibtex.test.js (11 tests) 15ms
+2026-11-29T11:52:25.6539871Z  Test Files  13 passed (13)
+2026-11-29T11:52:25.6541725Z       Tests  271 passed (271)
+2026-11-29T11:52:25.7019593Z ##[group]Run npm run build
+2026-11-29T11:52:27.2196702Z ✓ built in 1.18s
+===== Frontend (lint, test, build) job 141318313301
+2026-11-29T10:46:53.3230994Z ##[group]Run npm ci
+2026-11-29T10:46:56.9878353Z ##[group]Run npm run lint
+2026-11-29T10:46:57.1433908Z Found 0 warnings and 0 errors.
+2026-11-29T10:46:57.1607214Z ##[group]Run npm test
+2026-11-29T10:47:05.9376919Z  ✓ src/lib/bibtex.test.js (6 tests) 15ms
+2026-11-29T10:47:08.5443081Z  Test Files  13 passed (13)
+2026-11-29T10:47:08.5444569Z       Tests  266 passed (266)
+2026-11-29T10:47:08.5852179Z ##[group]Run npm run build
+2026-11-29T10:47:09.8235667Z ✓ built in 972ms
+
+[exit code 0]

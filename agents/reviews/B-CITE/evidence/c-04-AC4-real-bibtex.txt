@@ -1,0 +1,189 @@
+$ bash -c cd /tmp/claude-0/-home-claude/67e2add1-e9b7-5ce0-b3be-88a19838307a/scratchpad/qa-cite-c && /opt/npm-tools/node_modules/.bin/esbuild bib-probe.js --bundle --platform=node --format=esm --outfile=bib-probe.mjs --log-level=warning && node bib-probe.mjs > bib/generated.txt && cd bib && rm -f probe.bbl probe.blg && bibtex probe; echo "bibtex exit $?"; echo '===== probe.bbl (per entry: num.names$ and each name via format.name$)'; cat probe.bbl; echo '===== export.bib written by the PR bibFile (+ 2 hand-built unbraced controls at the end)'; cat generated.txt; cd ..; for f in bib-probe.js bib/probe.bst bib/probe.aux; do echo "===== $f"; cat $f; done
+This is BibTeX, Version 0.99d (TeX Live 2023/Debian)
+The top-level auxiliary file: probe.aux
+The style file: probe.bst
+Database file #1: export.bib
+bibtex exit 0
+===== probe.bbl (per entry: num.names$ and each name via format.name$)
+arxiv240100001 : num.names$ = 2
+    [1] Ada Lovelace
+    [2] Alan Turing
+    year = 2017
+arxiv240100002 : num.names$ = 2
+    [1] {Barnes and Noble Lab}
+    [2] Alan Turing
+    year = 2017
+arxiv240100003 : num.names$ = 2
+    [1] {Barnes AND Noble}
+    [2] Grace Hopper
+    year = 2017
+arxiv240100004 : num.names$ = 4
+    [1] Smith~\& Sons
+    [2] J\_Doe
+    [3] 50\% Club
+    [4] Hash \#1
+    year = 2017
+arxiv240100005 : num.names$ = 2
+    [1] Anderson Brand
+    [2] Ferdinand Sand
+    year = 2017
+arxiv240100006 : num.names$ = 2
+    [1] Name~\{with\} braces
+    [2] back\textbackslash{}slash
+    year = 2017
+arxiv240100007 : num.names$ = 2
+    [1] Ada Lovelace
+    [2] Bob Smith
+    year = 2017
+arxiv240100008 : num.names$ = 1
+    [1] {and}
+    year = 2017
+arxiv240100009 : no author field
+    year = 2017
+controlA : num.names$ = 3
+    [1] Barnes
+    [2] Noble Lab
+    [3] Alan Turing
+controlB : num.names$ = 3
+    [1] Barnes
+    [2] Noble
+    [3] Grace Hopper
+===== export.bib written by the PR bibFile (+ 2 hand-built unbraced controls at the end)
+% ArxivLens export. Some entries have no author: ArxivLens had no author data for them; see each url.
+
+@misc{arxiv240100001,
+  title = {Probe 1},
+  author = {Ada Lovelace and Alan Turing},
+  eprint = {2401.00001},
+  archivePrefix = {arXiv},
+  year = {2017},
+  url = {https://arxiv.org/abs/2401.00001}
+}
+
+@misc{arxiv240100002,
+  title = {Probe 2},
+  author = {{Barnes and Noble Lab} and Alan Turing},
+  eprint = {2401.00002},
+  archivePrefix = {arXiv},
+  year = {2017},
+  url = {https://arxiv.org/abs/2401.00002}
+}
+
+@misc{arxiv240100003,
+  title = {Probe 3},
+  author = {{Barnes AND Noble} and Grace Hopper},
+  eprint = {2401.00003},
+  archivePrefix = {arXiv},
+  year = {2017},
+  url = {https://arxiv.org/abs/2401.00003}
+}
+
+@misc{arxiv240100004,
+  title = {Probe 4},
+  author = {Smith \& Sons and J\_Doe and 50\% Club and Hash \#1},
+  eprint = {2401.00004},
+  archivePrefix = {arXiv},
+  year = {2017},
+  url = {https://arxiv.org/abs/2401.00004}
+}
+
+@misc{arxiv240100005,
+  title = {Probe 5},
+  author = {Anderson Brand and Ferdinand Sand},
+  eprint = {2401.00005},
+  archivePrefix = {arXiv},
+  year = {2017},
+  url = {https://arxiv.org/abs/2401.00005}
+}
+
+@misc{arxiv240100006,
+  title = {Probe 6},
+  author = {Name \{with\} braces and back\textbackslash{}slash},
+  eprint = {2401.00006},
+  archivePrefix = {arXiv},
+  year = {2017},
+  url = {https://arxiv.org/abs/2401.00006}
+}
+
+@misc{arxiv240100007,
+  title = {Probe 7},
+  author = {Ada Lovelace and Bob Smith},
+  eprint = {2401.00007},
+  archivePrefix = {arXiv},
+  year = {2017},
+  url = {https://arxiv.org/abs/2401.00007}
+}
+
+@misc{arxiv240100008,
+  title = {Probe 8},
+  author = {{and}},
+  eprint = {2401.00008},
+  archivePrefix = {arXiv},
+  year = {2017},
+  url = {https://arxiv.org/abs/2401.00008}
+}
+
+@misc{arxiv240100009,
+  title = {Probe 9},
+  eprint = {2401.00009},
+  archivePrefix = {arXiv},
+  year = {2017},
+  url = {https://arxiv.org/abs/2401.00009}
+}
+--- probe controls (unbraced, hand-built) ---
+@misc{controlA,
+  author = {Barnes and Noble Lab and Alan Turing}
+}
+
+@misc{controlB,
+  author = {Barnes AND Noble and Grace Hopper}
+}
+
+===== bib-probe.js
+import { bibFile, bibEntry } from './pr/frontend/src/lib/bibtex.js';
+import { supportedCitation as S } from './pr/frontend/src/test/fixtures.js';
+import { writeFileSync } from 'node:fs';
+const ids = ['2401.00001','2401.00002','2401.00003','2401.00004','2401.00005','2401.00006','2401.00007','2401.00008','2401.00009'];
+const authorSets = [
+  ['Ada Lovelace', 'Alan Turing'],
+  ['Barnes and Noble Lab', 'Alan Turing'],
+  ['Barnes AND Noble', 'Grace Hopper'],
+  ['Smith & Sons', 'J_Doe', '50% Club', 'Hash #1'],
+  ['Anderson Brand', 'Ferdinand Sand'],
+  ['Name {with} braces', 'back\\slash'],
+  ['  Ada Lovelace ', null, '', 'Bob Smith'],
+  ['and'],
+  undefined,
+];
+const cits = ids.map((id, k) => ({ ...S, arxiv_id: id, title: `Probe ${k + 1}`, authors: authorSets[k], published_year: 2017 }));
+const out = bibFile(cits);
+// Controls written by this probe, NOT by the PR: the same names unbraced, to show what BibTeX does without the braces.
+const controls = '\n@misc{controlA,\n  author = {Barnes and Noble Lab and Alan Turing}\n}\n\n@misc{controlB,\n  author = {Barnes AND Noble and Grace Hopper}\n}\n';
+writeFileSync('bib/export.bib', out.text + controls);
+console.log(out.text + '--- probe controls (unbraced, hand-built) ---' + controls);
+===== bib/probe.bst
+ENTRY { author year } {} {}
+INTEGERS { n i }
+STRINGS { s }
+FUNCTION {misc}
+{ author empty$
+    { cite$ " : no author field" * write$ newline$ }
+    { author 's :=
+      s num.names$ 'n :=
+      cite$ " : num.names$ = " * n int.to.str$ * write$ newline$
+      #1 'i :=
+      { i n #1 + < }
+      { "    [" i int.to.str$ * "] " * s i "{ff }{vv }{ll}{, jj}" format.name$ * write$ newline$
+        i #1 + 'i := }
+      while$ }
+  if$
+  year empty$ 'skip$ { "    year = " year * write$ newline$ } if$
+}
+READ
+ITERATE {call.type$}
+===== bib/probe.aux
+\citation{*}
+\bibdata{export}
+\bibstyle{probe}
+
+[exit code 0]

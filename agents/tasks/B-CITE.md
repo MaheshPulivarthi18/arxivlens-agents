@@ -78,7 +78,7 @@ write it into the BibTeX entries.
       - pm-lead updates Product PRD UI-5's note after part c merges.
 
 ## Checklist
-- [ ] (none yet)
+- [ ] (part c, QA nit, PR #137) `bibtex.test.js`: add a `bibName` row for `'Barnes AND Noble'` (braced) and `'Anderson Brand'` (not braced). Today no test pins the `i` flag or the word boundaries, and BibTeX splits an unbraced `AND` (`agents/reviews/B-CITE/evidence/c-04`, controlB).
 
 ## Verification
 ```bash
