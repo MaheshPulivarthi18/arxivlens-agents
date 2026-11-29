@@ -57,6 +57,8 @@ logged with a trace ID, not hidden. If outages turn out to be frequent, Option 2
 behind its threshold.
 
 ## Decision
+
+**Sub-decision (Mahesh, 2026-11-29 17:18 IST, "as recommended"):** remove the bi-encoder fallback in `/internal/rerank`. With no cross-encoder loaded the endpoint returns 503, which triggers the ADR-0010 fallback and this refusal. It is built in B-ASK (#136).
 **Refuse with evidence** (Mahesh, 2026-11-29, 16:30 IST, in chat). When no rerank score exists (reranker outage, the
 ADR-0010 fallback), `/v1/ask` refuses with evidence in the ADR-0003 style, rather than using an RRF bar (Option 2) or
 answering from the unchecked hits (Option 3). This is Option 1, with evidence returned the way ADR-0003 refusals do.
