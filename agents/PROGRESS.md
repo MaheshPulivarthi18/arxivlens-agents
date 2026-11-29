@@ -1263,3 +1263,4 @@ Format:
   - Evidence 24–26 rendered from the live run.
   - PR raised: body with the per-AC evidence table, ready for review, `ready-to-merge`.
   - The outbound filter rewrote the #131 body on PATCH (OPS-H8 lesson, 17×): both image embeds lost their `!`, most evidence links were wrapped in backticks, the 🤖 line was dropped and a footer was appended. Not worked around. The pinned evidence at `e5bc2c1` and `report.md` remain the record. PR state: open, not draft, label `ready-to-merge`, head `1416998`.
+- 2026-11-29 · qa-reviewer · B-CITE part c · #137 PASS (Small, combined QA+PM), raised (ready, `ready-to-merge`). Report saved verbatim (harness refused). Nit (uppercase AND test) on the checklist.
