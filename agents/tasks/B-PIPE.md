@@ -11,7 +11,7 @@
 | **Size estimate** | ~880 changed lines incl. tests (part A ~90, part B ~480, part C ~225, harness ~10, part E ~80). If the counted skeleton projects > 950, stop and split at the seam **B-PIPE-1 = A + B + D + E**, **B-PIPE-2 = C**, merged in that order |
 | **Absorbs** | OPS-H7 (KAN-31), OPS-H7a2c (KAN-98), OPS-H7b, OPS-H7c, ING-9b (no key: `crawl` must obey arXiv politeness). ING-6 (KAN-18) is already complete (ING-6c #124) and closed. OPS-H6g (KAN-130) is deferred, not ticketed (see Notes) |
 | **Branch** | `agent/backend/B-PIPE` |
-| **Status** | Ready to merge: B-PIPE-1 #133 merged (`213416b`, squash); B-PIPE-2 #134 Ready to merge (QA PASS r2, PM APPROVE 2026-11-29, head `15d26d6`). Done when #134 merges |
+| **Status** | Done: B-PIPE-1 #133 merged (`213416b`), B-PIPE-2 #134 merged (`e16f40f`, 2026-11-29). KAN-134 Done |
 
 ## Goal
 Repeated `dlq replay --limit N` runs work through the whole DLQ, resolving each record once. A crash never skips or

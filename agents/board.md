@@ -1,7 +1,7 @@
 # Board
 
-Last updated: 2026-11-29 by qa-reviewer (#135 raised). Before that: 2026-11-29 by pm-lead (B-PIPE-2 #134 raised). Before that: 2026-11-28 by pm-lead (process reset approved by Mahesh: bundles, no follow-up tickets, on-demand cycles;
-rules PR arxivlens-agents #21, docs PR #22). App `main` = `5fcbd5f`; no open agent PRs in ArxivLens.
+Last updated: 2026-11-29 by pm-lead (B-UI and B-PIPE done; #135 merged; #131 eval running). App `main` = `41956e9`.
+Open ArxivLens PRs: #131 (B-QUAL, draft). Open docs PR: arxivlens-agents #23 (PRD status for B-UI/B-PIPE).
 The old per-task board (2026-11-27 and earlier) is in `git log -p agents/board.md`.
 
 Rules: one ticket = one coherent outcome = one PR (~800 lines max). Findings go back into the same PR or onto the
@@ -10,13 +10,11 @@ ticket's `## Checklist`, never into new tickets. WIP: 2 active PRs per developer
 ## Active
 | # | Bundle | Outcome | Owner | Tier | Size | Branch | Status |
 |---|---|---|---|---|---|---|---|
-| 1 | [B-UI](tasks/B-UI.md) | Quote highlighted in its passage, `arXiv:IDvN · § · p. N`, PDF at the page, "Cited by claim n" rows, `.bib` export | frontend-engineer | Large (FE-4 design + export addendum) | ~520 | `agent/frontend/B-UI` | In Progress (design approved) |
-| 2 | [B-PIPE](tasks/B-PIPE.md) | DLQ replay resumes from checkpoints, is locked against a second run, deterministic IDs; list footer polish; `crawl` politeness; harness lines | backend-engineer | Large (OPS-H7 design) | ~880 (seam: C → B-PIPE-2 if > 950) | `agent/backend/B-PIPE` | #133 merged (`213416b`); #134 (B-PIPE-2) **Ready to merge** (QA PASS r2, PM APPROVE 2026-11-29). Done when #134 merges; then the OPS-2 ✅ docs PR |
-| 3 | [B-QUAL](tasks/B-QUAL.md) | `/v1/search` p50/p95 in every eval (report-only, ADR-0012); section-extraction scorer (from `d2ad9c5`) | ai-engineer | Large (short design) | ~920 (754 carried; one PR, cap waived) | `agent/ai/B-QUAL` | #131 QA PASS r2 (conditional, head `b9ad9da`). #135 (eval budget 45→75 min) **Ready to merge** (Small, eval 44m13s, `GATE: PASS`). Order: #135 → merge `main` into #131 → eval → PM raises #131 |
-| 4 | [EVAL-8](tasks/EVAL-8.md) | Real-LLM answer eval in CI on Modal | **Mahesh** | Large (ADR-0021) | his call | — | Mahesh building (2026-11-29) |
+| 1 | [B-QUAL](tasks/B-QUAL.md) | `/v1/search` p50/p95 in every eval (report-only, ADR-0012); section-extraction scorer (from `d2ad9c5`) | ai-engineer | Large (short design) | ~920 (754 carried; one PR, cap waived) | `agent/ai/B-QUAL` | #135 merged (`41956e9`). #131 QA PASS r2; `main` merged in at `1416998`, eval run 46254022956 running. When it shows `n=20/78` + `GATE: PASS`: PM final review → raise |
+| 2 | [EVAL-8](tasks/EVAL-8.md) | Real-LLM answer eval in CI on Modal | **Mahesh** | Large (ADR-0021) | his call | — | Mahesh building (2026-11-29) |
 
-The three agent bundles are independent: their files don't overlap (B-PIPE's `Makefile` line is a wildcard, so B-QUAL
-can merge before or after it). B-UI's addendum and B-QUAL's design were approved 2026-11-28.
+B-UI and B-PIPE are done (KAN-134 Done). After B-QUAL, nothing is ticketed for agents: everything else below waits on a
+decision from Mahesh or on him agreeing a new bundle from the backlog.
 
 ## Decisions for Mahesh
 | Decision | Question | Unblocks |
@@ -28,8 +26,6 @@ can merge before or after it). B-UI's addendum and B-QUAL's design were approved
 | [ADR-0004](../docs/adr/0004-on-demand-ingest-path.md) | Should on-demand ingest go through Kafka (same idempotency/DLQ) instead of running synchronously? | backlog item |
 | [ADR-0005](../docs/adr/0005-default-crawl-categories.md) | Default `crawl-loop` categories | nothing (they're configurable) |
 | [ADR-0013](../docs/adr/0013-search-plan-cache-and-hnsw.md), [0007](../docs/adr/0007-multi-user-hosted-v2-scope.md)–[0009](../docs/adr/0009-long-context-embedding-model.md) | Plan cache vs HNSW; v2 multi-user scope; HNSW at scale; long-context embedder | nothing now |
-| arxivlens-agents #22 | Confirm ADR-0022/0023/0024 as "Accepted (Mahesh, implemented in #44/#46)" and ADR-0015 Superseded | docs truth |
-| arxivlens-agents #21 | The lean-process rules | the next cycle's process |
 | ING-8 hand labels | Label ~10 CC-licensed papers' headings (or name someone), or merge the scorer without a baseline? | B-QUAL AC5 baseline |
 | FE-3 design Q3/Q6 | Show a full-stage `insufficient_evidence` (the writer says the passages don't answer) under the quoted answer, and offer "Search arXiv & Index"? | nothing (today: hidden) |
 | Citation authors/year (new scope) | Add `authors` and the published year to `/v1/ask` citations (an HTTP-contract change, so an ADR) so the `.bib` export has authors? | B-UI export has no `author` until then |
@@ -40,6 +36,7 @@ can merge before or after it). B-UI's addendum and B-QUAL's design were approved
 ## Done (merge ranges)
 | ArxivLens PRs | Merged | What |
 |---|---|---|
+| #131–#135 | 2026-11-28/29 | B-UI (#132: quote in passage, `arXiv:IDvN · § · p. N`, PDF at page, cited-by rows, `.bib` export), B-PIPE (#133/#134: resumable, locked DLQ replay with deterministic IDs; crawl politeness), eval step budget 75 min (#135) |
 | #122–#130 | 2026-11-27/28 | LLM provenance in eval results (EVAL-8c), prefetch fixes (OPS-H21), `crawl-loop` + lock (ING-6c, completes ING-6), embedder content-hash save (AI-13), processor chunk-row lock (OPS-H6f), claims list + marker focus (FE-4a), aux-section word boundary (AI-14b), form-control outline guard (FE-0j/0k) |
 | #113–#121 | 2026-11-21/22 | ADR-0019 verified-only written citations + quick-stage gate, ADR-0020 fp16 reranker, eval fail-closed shapes, harness timeouts, rerank/verify concurrency tests |
 | #85–#112 | 2026-11-20/21 | Citation status chips + refusal panel (FE-3a/3b), theme + primitives (FE-0b–0i), DLQ list/inspect CLI (OPS-H7a2/a2b), reprocess drops stale vectors (OPS-H6d/6e), CI `-race`, Python light/ML split, arXiv limiter tests |

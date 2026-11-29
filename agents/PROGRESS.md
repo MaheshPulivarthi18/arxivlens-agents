@@ -1230,3 +1230,4 @@ Format:
 - New decision for Mahesh on the board: DLQ "known-poison" handling (new scope, not a blocker).
 - After #134 merges: B-PIPE → Done, and a docs PR for Product PRD OPS-2 → ✅.
 - 2026-11-29 15:30 IST · qa-reviewer · B-QUAL · #135 eval run 46241781978 green (`make eval` 44m13s / 75, `GATE: PASS`). Small-tier PASS; #135 raised (ready, `ready-to-merge`). #131 r2 nits in at `b9ad9da` (stride sample, PR body). Waiting on Mahesh: #134, #135.
+- 2026-11-29 16:30 IST · pm-lead · close-out · Mahesh asked to merge the ready PRs. #134 was already merged by Mahesh (`e16f40f`); #135 squash-merged (`41956e9`). B-PIPE and KAN-134 marked Done; the B-UI spec marked Done (#132). `main` merged into #131 (`1416998`) and eval dispatched (run 46254022956). PRD status docs PR arxivlens-agents #23 (OPS-2 ✅, UI-5 export). Board rewritten: after B-QUAL only EVAL-8 (Mahesh) and decisions remain.

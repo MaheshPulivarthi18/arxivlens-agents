@@ -11,7 +11,7 @@
 | **Size estimate** | ~500 changed lines incl. tests (the FE-4b part ~320, the FE-2 part ~180). One PR |
 | **Absorbs** | AI-8 (KAN-43, API done), FE-3 (KAN-40, done in FE-3a/3b), FE-4 (KAN-44), FE-4b (no key), FE-2 (KAN-20) |
 | **Branch** | `agent/frontend/B-UI` |
-| **Status** | In QA (PR #132) |
+| **Status** | Done: ArxivLens #132 merged (`1cb4807`) |
 
 ## Goal
 A researcher checks any answer sentence in one or two clicks: the card shows the exact supporting words highlighted
