@@ -415,14 +415,14 @@ the p95 target.
 
 ## 11. Roadmap
 
-Updated 2026-11-28. Work is planned as bundles (one PR each); see `agents/board.md`.
+Updated 2026-11-29. Work is planned as bundles (one PR each); see `agents/board.md`.
 
 | Priority | Item | Notes | Task |
 |---|---|---|---|
 | P0 | **LLM answer synthesis** | Done: with `LLM_MODEL` set, `rag.go` prompts the LLM for cited claims and verifies each one (§7.2); without it, answers quote the passages | [QA-8](../agents/tasks/QA-8.md) (Done, #46) |
 | P0 | Claims, citation status and provenance in `/v1/ask` | Done: `claims[]`, citation `status`/`paper_version`/`page`/`quote`, versioned `pdf_url` (ADR-0014) | AI-8a/AI-8b (Done, #54, #65) |
-| P0 | **Answer evidence UI** | Status chips and claims list done (FE-3a/3b, FE-4a). Left: the quote highlighted in its passage, `arXiv:IDvN · § · p. N`, PDF at the page, "Cited by claim n" rows, `.bib` export | [B-UI](../agents/tasks/B-UI.md) |
-| P0 | **DLQ replay that resumes and can't run twice** | `dlq list` reaches the end of the topic (done, OPS-H7a). Left: list footer polish, Postgres checkpoints + replay log, advisory lock, deterministic IDs, stack replay run (closes Product PRD OPS-2) | [B-PIPE](../agents/tasks/B-PIPE.md) |
+| P0 | Answer evidence UI | Done: status chips, claims list, the quote highlighted in its passage, `arXiv:IDvN · § · p. N`, PDF at the page, "Cited by claim n" rows, `.bib` export | [B-UI](../agents/tasks/B-UI.md) (Done, #132) |
+| P0 | DLQ replay that resumes and can't run twice | Done: list footer polish, Postgres checkpoints + replay log, advisory lock, deterministic IDs, stack replay run (Product PRD OPS-2 ✅) | [B-PIPE](../agents/tasks/B-PIPE.md) (Done, #133, #134) |
 | P0 | Containerize processor + embedder in compose | Done: `make stack-up`; CI `stack.yml` | [OPS-H1](../agents/tasks/OPS-H1.md) (Done) |
 | P1 | Real-LLM answer eval in CI | Local run done (2026-11-21); CI on Modal, built by Mahesh | [EVAL-8](../agents/tasks/EVAL-8.md) (ADR-0021) |
 | P1 | Scheduled crawler | Done: `arxivlens crawl-loop` with a per-category watermark and a single-instance lock | [ING-6](../agents/tasks/ING-6.md) (Done, #124) |

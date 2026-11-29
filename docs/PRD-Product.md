@@ -126,13 +126,13 @@ Status: ✅ done (verified against the code 2026-11-01, PM-1) · ◐ partial · 
 | UI-2 | Papers library listing indexed papers and status | P0 | ✅ | — |
 | UI-3 | Ingest modal with progress feedback | P0 | ✅ | — |
 | UI-4 | Infrastructure modal showing corpus/pipeline stats | P1 | ✅ | — |
-| UI-5 | Saved questions / export citations (BibTeX) | P2 | ◐ partial | Per-citation "Copy BibTeX" exists (`frontend/src/components/ReferencesStack.jsx`). Remaining: [B-UI](../agents/tasks/B-UI.md) (absorbs FE-2) exports every citation of an answer as one `.bib` file. Saved questions: not specced; *Proposed acceptance (pm-lead, needs human approval)*: a user can save a question, it survives reload (local storage, no accounts per §4 non-goals), and re-running it re-queries the API. |
+| UI-5 | Saved questions / export citations (BibTeX) | P2 | ◐ partial | Export done: per-citation "Copy BibTeX" plus one `.bib` file for every citation of an answer ([B-UI](../agents/tasks/B-UI.md), ArxivLens #132). The entries have no `author` until citations carry authors/year (decision on the board). Saved questions: not specced; *Proposed acceptance (pm-lead, needs human approval)*: a user can save a question, it survives reload (local storage, no accounts per §4 non-goals), and re-running it re-queries the API. |
 
 ### 6.4 Operations
 | ID | Requirement | Priority | Status | Acceptance / task |
 |---|---|---|---|---|
 | OPS-1 | Automatic retry (3× backoff) and dead-letter routing with full diagnostics | P0 | ✅ | — |
-| OPS-2 | CLI to list, inspect, and replay DLQ events (with dry-run and error-type filter) | P0 | ◐ partial | `arxivlens dlq list/inspect/replay` exists with `--dry-run` and an error-type filter, and `dlq list`/`inspect` now page to the end of the topic with `P/O` cursors (OPS-H7f/7a, #32/#62/#83/#93). Remaining: `replay` keeps no checkpoint (repeats the head events) and has no lock → [B-PIPE](../agents/tasks/B-PIPE.md) (absorbs OPS-H7a2c/7b/7c); back to ✅ when it merges ([design](design/OPS-H7.md), condition 7). |
+| OPS-2 | CLI to list, inspect, and replay DLQ events (with dry-run and error-type filter) | P0 | ✅ | `arxivlens dlq list/inspect/replay` with `--dry-run` and an error-type filter; `list`/`inspect` page to the end of the topic. `replay` resumes from Postgres checkpoints (migration `000004`), keeps a replay log, holds an advisory lock so a second run can't start, and republishes with deterministic IDs; the stack CI runs a replay ([B-PIPE](../agents/tasks/B-PIPE.md), ArxivLens #133/#134; [design](design/OPS-H7.md)). Parking records that fail on every replay ("known-poison") is an open decision. |
 | OPS-3 | Reprocessing never creates duplicate rows or embeddings | P0 | ✅ | — |
 | OPS-4 | Per-paper status lookup (`discovered → downloaded → chunked → embedded`) | P0 | ✅ | — |
 | OPS-5 | End-to-end trace ID across all stages | P1 | ✅ (propagation) | — |
