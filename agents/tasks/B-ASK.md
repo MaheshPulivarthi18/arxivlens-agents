@@ -124,7 +124,7 @@ marked unchecked, and gives no answer. A section titled "Appendices" also gets t
         - Product PRD QA-5 keeps ✅, now true during outages too (until this PR it fails open).
 
 ## Checklist
-- [ ] (decided by Mahesh 2026-11-29 17:18 IST: **yes, remove it**; in progress on #136) Remove the bi-encoder fallback in `services/embedder/api.py`
+- [x] (decided by Mahesh 2026-11-29 17:18 IST: **yes, remove it**; done on #136 `3f71f00` + `b604baf`) Remove the bi-encoder fallback in `services/embedder/api.py`
       `/internal/rerank`, so that "no cross-encoder" means 503, which triggers the ADR-0010 fallback and therefore
       this refusal? While that fallback exists, a reranker that failed to load returns dot products > 0, and the new
       refusal never fires. If he says yes before QA, add it to this PR:
@@ -172,3 +172,10 @@ gh workflow run eval.yml --ref agent/ai/B-ASK   # AC10; then read the job log
   - Nit 1: `poolHit` fixtures carry `RRFScore = 1/(60+rank)`. Local scratch check: X5 (evidence score `0` → `h.RRFScore`) survives the `4b696a5` tests and is killed by `TestAskRelevanceUnavailable/quick=false|true`.
   - Nit 2: README `relevance_unavailable` has its own sentence. Nit 3: `TestAskRerankFallbackLogsResponseTraceID` asserts the reason.
   - CI 6/6 green on `78caccf`. 214 changed lines.
+- 2026-11-29 (ai-engineer, round 2): ADR-0011 sub-decision (Mahesh 17:18 IST, recorded on arxivlens-agents PR #24 `9e8f161`) built on PR #136, head `b604baf`. The Checklist item is ticked.
+  - `api.py`: `/internal/rerank` answers 503 without the cross-encoder model or tokenizer, raised before the `try` so the 500 branch can't swallow it. The bi-encoder path and the `numpy` import are removed. A failed cross-encoder load leaves neither global set.
+  - Tests: `test_verify.py` 503 test (3 combinations) replaces the bi-encoder lock test. `test_m0.py` adds a partial-load test and checks the new log text.
+  - `3f71f00` failed `Python M0`. The `mps` device-move test passed only because the old code swallowed `AttributeError` from a fake with no `half()`, leaving a half-loaded model. Fixed in the fixture (`b604baf`); assertions unchanged.
+  - Callers checked: compose healthcheck already requires `"reranker":true`; M3 needs real scores; `evaluate_retrieval.py` refuses without the cross-encoder; the Go client maps a 503 to an error. Its docstring line 95 ("uses bi-encoder dots") is now stale, but #131 owns that file, so it's left alone.
+  - README: the `relevance_unavailable` sentence names the 503 and says there is no bi-encoder fallback.
+  - CI 6/6 green on `b604baf`. Eval dispatched once: run 46261081886 (the coordinator cancelled 46256581005). 6 files, 297 changed lines.
