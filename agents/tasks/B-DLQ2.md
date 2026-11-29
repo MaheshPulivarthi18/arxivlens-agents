@@ -11,7 +11,7 @@
 | **Size estimate** | ~790 changed lines incl. tests (design table: ≈300 code, ≈465 tests). One PR up to ~850 is approved with no test cuts; past ~900, stop and report (PM decision, answer 2) |
 | **Absorbs** | The "DLQ known-poison" decision (B-PIPE-2 PM review, `agents/reviews/B-PIPE/report.md` › Decisions for Mahesh; B-PIPE-1 QA finding 4) |
 | **Branch** | `agent/backend/B-DLQ2` from `origin/main` |
-| **Status** | Design, awaiting PM approval (`docs/design/B-DLQ2.md`) |
+| **Status** | Design approved with conditions (2026-11-29, `docs/design/B-DLQ2.md` › PM decision). Build starts after B-ASK merges (`README.md` shared) |
 
 ## Goal
 A permanently corrupt input (stack: `9999.00001`, corrupt PDF) comes back to the DLQ at a new offset every time it is
