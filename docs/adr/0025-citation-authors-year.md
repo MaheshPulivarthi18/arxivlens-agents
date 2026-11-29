@@ -1,6 +1,6 @@
 # ADR-0025: Authors and published year on `/v1/ask` citations (and `/v1/search` hits)
 
-- **Status:** Proposed
+- **Status:** Accepted (Mahesh, 2026-11-29 17:18 IST, in chat: "accept")
 - **Date:** 2026-11-29
 - **Deciders:** Mahesh Pulivarthi (only the human owner sets Accepted/Rejected)
 - **Blocks:** B-CITE
@@ -66,7 +66,7 @@ The BibTeX export then writes `author = {A and B and C}` (escaped) and prefers `
 year, falling back to `arxivYear` when the field is absent.
 
 ## Decision
-_(Filled by the human.)_
+**Option 1, accepted by Mahesh on 2026-11-29.** Two optional, additive fields, `authors: [string]` and `published_year: int`, on `/v1/ask` citations and `/v1/search` hits. Both are omitted when unknown, and no migration is needed. It is built as B-CITE (KAN-138) in three PRs: a (backend) → b (ai), with c (frontend) in parallel.
 
 ## Consequences
 - **No migration.** The columns exist and are populated (see Context).
