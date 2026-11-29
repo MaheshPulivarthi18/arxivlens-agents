@@ -1,6 +1,6 @@
 # Board
 
-Last updated: 2026-11-28 by pm-lead (process reset approved by Mahesh: bundles, no follow-up tickets, on-demand cycles;
+Last updated: 2026-11-29 by pm-lead (B-PIPE-2 #134 raised). Before that: 2026-11-28 by pm-lead (process reset approved by Mahesh: bundles, no follow-up tickets, on-demand cycles;
 rules PR arxivlens-agents #21, docs PR #22). App `main` = `5fcbd5f`; no open agent PRs in ArxivLens.
 The old per-task board (2026-11-27 and earlier) is in `git log -p agents/board.md`.
 
@@ -11,7 +11,7 @@ ticket's `## Checklist`, never into new tickets. WIP: 2 active PRs per developer
 | # | Bundle | Outcome | Owner | Tier | Size | Branch | Status |
 |---|---|---|---|---|---|---|---|
 | 1 | [B-UI](tasks/B-UI.md) | Quote highlighted in its passage, `arXiv:IDvN · § · p. N`, PDF at the page, "Cited by claim n" rows, `.bib` export | frontend-engineer | Large (FE-4 design + export addendum) | ~520 | `agent/frontend/B-UI` | In Progress (design approved) |
-| 2 | [B-PIPE](tasks/B-PIPE.md) | DLQ replay resumes from checkpoints, is locked against a second run, deterministic IDs; list footer polish; `crawl` politeness; harness lines | backend-engineer | Large (OPS-H7 design) | ~880 (seam: C → B-PIPE-2 if > 950) | `agent/backend/B-PIPE` | #133 (B-PIPE-1) **Ready to merge** (merge first); #134 (B-PIPE-2, stacked) in rework r1 |
+| 2 | [B-PIPE](tasks/B-PIPE.md) | DLQ replay resumes from checkpoints, is locked against a second run, deterministic IDs; list footer polish; `crawl` politeness; harness lines | backend-engineer | Large (OPS-H7 design) | ~880 (seam: C → B-PIPE-2 if > 950) | `agent/backend/B-PIPE` | #133 merged (`213416b`); #134 (B-PIPE-2) **Ready to merge** (QA PASS r2, PM APPROVE 2026-11-29). Done when #134 merges; then the OPS-2 ✅ docs PR |
 | 3 | [B-QUAL](tasks/B-QUAL.md) | `/v1/search` p50/p95 in every eval (report-only, ADR-0012); section-extraction scorer (from `d2ad9c5`) | ai-engineer | Large (short design) | ~920 (754 carried; one PR, cap waived) | `agent/ai/B-QUAL` | In Progress (design approved) |
 | 4 | [EVAL-8](tasks/EVAL-8.md) | Real-LLM answer eval in CI on Modal | **Mahesh** | Large (ADR-0021) | his call | — | Mahesh building (2026-11-29) |
 
@@ -34,6 +34,7 @@ can merge before or after it). B-UI's addendum and B-QUAL's design were approved
 | FE-3 design Q3/Q6 | Show a full-stage `insufficient_evidence` (the writer says the passages don't answer) under the quoted answer, and offer "Search arXiv & Index"? | nothing (today: hidden) |
 | Citation authors/year (new scope) | Add `authors` and the published year to `/v1/ask` citations (an HTTP-contract change, so an ADR) so the `.bib` export has authors? | B-UI export has no `author` until then |
 | "Appendices" aux section | Should a section titled "Appendices" count as auxiliary? Only the `appendix` substring matches today | a small `rag.go` change |
+| DLQ "known-poison" (new scope) | A permanently corrupt input re-enters the DLQ on every replay (design Q5); the operator stops it with `--error-type` or by fixing the input. Should replay park records that keep failing (e.g. same `event_id` N times)? See the PM review of B-PIPE-2 in [report](reviews/B-PIPE/report.md) | nothing (a new bundle if yes) |
 | Near-miss review (EVAL-6) | Review the 15 rows of `evals/refusal_near_miss.jsonl` (`n005`, `n009` first) | `reviewed_by` values |
 
 ## Done (merge ranges)

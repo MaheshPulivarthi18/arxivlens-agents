@@ -1223,3 +1223,9 @@ Format:
 ## 2026-11-28 — pm-lead: final review B-PIPE-1 (ArxivLens #133)
 - APPROVE on `bbb2657` (QA r2 PASS, 7/7 CI checks green, 45/47 mutants killed; W1/W2 = nit 8 goes on the checklist and is being covered in #134). Size 1,316 lines (730 tests) accepted with no cut.
 - PR raised: body rewritten with commit-pinned evidence, CI, verdicts and the merge order (#133 first, then retarget #134 to `main`). Marked ready for review, label `ready-to-merge`. Jira not touched.
+
+## 2026-11-29 — pm-lead: final review B-PIPE-2 (ArxivLens #134)
+- APPROVE on `15d26d6`. QA r2 PASS on `29dbb38` (69/69 mutants killed). #133's squash merge made #134 conflict, so the orchestrator merged `origin/main` in (`15d26d6`, no force-push). The diff is byte-identical to `bbb2657..29dbb38`, and I re-checked that. CI is 7/7 green on `15d26d6`.
+- PR raised: body rewritten with commit-pinned evidence, CI and the verdicts; marked ready for review; label `ready-to-merge`. Ticket ACs ticked, Checklist item done. Jira not touched.
+- New decision for Mahesh on the board: DLQ "known-poison" handling (new scope, not a blocker).
+- After #134 merges: B-PIPE → Done, and a docs PR for Product PRD OPS-2 → ✅.

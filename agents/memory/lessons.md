@@ -80,6 +80,8 @@ A lesson seen ≥ 2× gets promoted into `AGENTS.md` or an agent definition via 
 
 - [2026-11-22][EVAL-8a] Mahesh named "EVAL-8a (backend: … model + digest in results)", but the results JSON is written by `scripts/eval_gate.py`, which ai owns, so the ticket as named would fail the ownership check → when a human names a ticket's owner and contents, map each item to the AGENTS.md §2 path owner before writing the spec, and split it by owner (here EVAL-8c), saying why in Notes. (seen 1×)
 
+- [2026-11-29][B-PIPE-2] #133 was squash-merged, so stacked #134 conflicted on 8 files. QA's finding 5 asked for a rebase + force-push, which the hard rules forbid. The fix that kept the rules: merge `origin/main` into the branch (no force-push), resolve each conflict to the branch side (only safe because `main` equals the parent's approved head on those paths), then prove `cmp <(git diff origin/main <new head>) <(git diff <old base> <old head>)` and re-run CI → when I raise the parent of a stacked pair, I tell Mahesh in the merge-order note that a squash merge needs this merge + identity check on the child. I also put the identity check in the PM review, so the QA PASS on the old head carries over with proof. (seen 1×)
+
 ## ai-engineer
 - [2026-11-01][SETUP] Eval queries are hardcoded inside `scripts/evaluate_retrieval.py` → don't add more there; EVAL-1 moves them to `evals/`. (seen 1×)
 - [2026-11-01][EVAL-1] The first gate draft let failed /v1/ask calls drop out of the gated metrics, so a dead service could PASS → eval gates must fail closed: count errors, put failures into latency (timeouts at ≥ timeout), and add a test where some requests fail. (seen 1×)

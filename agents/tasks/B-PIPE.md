@@ -11,7 +11,7 @@
 | **Size estimate** | ~880 changed lines incl. tests (part A ~90, part B ~480, part C ~225, harness ~10, part E ~80). If the counted skeleton projects > 950, stop and split at the seam **B-PIPE-1 = A + B + D + E**, **B-PIPE-2 = C**, merged in that order |
 | **Absorbs** | OPS-H7 (KAN-31), OPS-H7a2c (KAN-98), OPS-H7b, OPS-H7c, ING-9b (no key: `crawl` must obey arXiv politeness). ING-6 (KAN-18) is already complete (ING-6c #124) and closed. OPS-H6g (KAN-130) is deferred, not ticketed (see Notes) |
 | **Branch** | `agent/backend/B-PIPE` |
-| **Status** | In Review: B-PIPE-1 #133 Ready to merge (QA PASS r2, PM APPROVE 2026-11-28); B-PIPE-2 #134 in rework r1 |
+| **Status** | Ready to merge: B-PIPE-1 #133 merged (`213416b`, squash); B-PIPE-2 #134 Ready to merge (QA PASS r2, PM APPROVE 2026-11-29, head `15d26d6`). Done when #134 merges |
 
 ## Goal
 Repeated `dlq replay --limit N` runs work through the whole DLQ, resolving each record once. A crash never skips or
@@ -39,38 +39,38 @@ and publishes nothing. The `dlq list` "next page" command can be pasted as-is. N
 - Out of scope: `shared/events/*` (the deterministic ULID is still a ULID, so no ADR, per the design's PM decision), the Python consumer, automatic replay, a UI.
 
 ## Acceptance criteria
-- [ ] AC1 (A): The footer reads exactly `next page: arxivlens dlq list --topic T [--partition P] [--page-size N] --from P/O`. Each optional part appears
+- [x] AC1 (A): The footer reads exactly `next page: arxivlens dlq list --topic T [--partition P] [--page-size N] --from P/O`. Each optional part appears
   only when that flag was given, and `--limit N` prints as `--page-size N`. Without either flag the text is unchanged. `TestDLQFlags` rows (a) `--partition 0 --page-size 2`,
   (b) `--limit 3`, (c) defaults, and (d) a **round trip**: parse the footer from (a), run it on the same fake, and it reads only partition 0 with page size 2 and ends `end of topic (…)`.
-- [ ] AC2 (A): `inspect --key K` prints only the match when an undecodable record comes first. `inspect` (no key) on an empty topic prints exactly
+- [x] AC2 (A): `inspect --key K` prints only the match when an undecodable record comes first. `inspect` (no key) on an empty topic prints exactly
   `No DLQ events in topic: <T>` and exits 0. `inspect --key K` with no match still prints `No DLQ events found for key: K`. An error is printed once:
   `newRootCmd()` with `SilenceErrors: true`, and a test asserts stderr has no cobra `Error: ` line for `dlq list --topic no.such.dlq`.
-- [ ] AC3 (B): `TestReplayResumes`: 2N records over 2 partitions with `--limit N` run twice. Run 1 publishes records 1..N and run 2 publishes N+1..2N, in (partition, offset)
+- [x] AC3 (B): `TestReplayResumes`: 2N records over 2 partitions with `--limit N` run twice. Run 1 publishes records 1..N and run 2 publishes N+1..2N, in (partition, offset)
   order, with no repeat and no gap. After that the checkpoint = `High`, and a third run publishes 0. The integration variant (`db.yml`, real Postgres + Kafka) asserts on the target topic's contents.
-- [ ] AC4 (B): `TestReplayCrashAfterPublish`: `MarkResolved` fails on record k. Run 1 errors and writes no checkpoint past k-1. Run 2 re-publishes k with an
+- [x] AC4 (B): `TestReplayCrashAfterPublish`: `MarkResolved` fails on record k. Run 1 errors and writes no checkpoint past k-1. Run 2 re-publishes k with an
   **identical `event_id`** and carries on. A `Publish` error stops the run with no row written, so the checkpoint never passes an un-acked publish.
-- [ ] AC5 (B): `TestReplayFilterKeepsSkippedEligible`: with mixed error types, `--error-type A` publishes only As, and the checkpoint stops at the first B. A later run
+- [x] AC5 (B): `TestReplayFilterKeepsSkippedEligible`: with mixed error types, `--error-type A` publishes only As, and the checkpoint stops at the first B. A later run
   without the filter publishes only the Bs. Each record is published exactly once overall. Unreplayable records (OPS-H7f rule) are resolved under any filter.
-- [ ] AC6 (B): `TestReplayDryRun`: 0 `Publish`, 0 `MarkResolved`, 0 `TryLock`, and the checkpoints are unchanged. The output lists the would-be `P/O` and `event_id` under `DRY RUN`.
+- [x] AC6 (B): `TestReplayDryRun`: 0 `Publish`, 0 `MarkResolved`, 0 `TryLock`, and the checkpoints are unchanged. The output lists the would-be `P/O` and `event_id` under `DRY RUN`.
   On an input that includes unreplayable records, the dry-run count equals a real run's `Publish` count.
-- [ ] AC7 (B): Migration `000004` passes `db.yml`'s migrate-twice step with both tables in both snapshots, and the down file drops them. If Postgres is down or not
+- [x] AC7 (B): Migration `000004` passes `db.yml`'s migrate-twice step with both tables in both snapshots, and the down file drops them. If Postgres is down or not
   migrated, `replay` fails **before reading Kafka**, with a message naming `arxivlens migrate` (unit test).
-- [ ] AC8 (C): `TestReplayRefusedWhileLocked`: while the lock is held, `Replay` returns `ErrLocked` with 0 `Read` and 0 `Publish`. The CLI prints
+- [x] AC8 (C): `TestReplayRefusedWhileLocked`: while the lock is held, `Replay` returns `ErrLocked` with 0 `Read` and 0 `Publish`. The CLI prints
   `another 'dlq replay' holds the lock for <topic> ...` and exits 1. `TestAdvisoryLock_Integration` (`db.yml`): when A holds the lock, B's `TryLock` is false.
   After `pg_terminate_backend(A)` (a simulated crash), B gets the lock. A different DLQ topic locks at once.
-- [ ] AC9 (C): Deterministic IDs for raw payloads. The same `(dlq_topic, partition, offset)` always gives the same ULID. `ulid.Parse` succeeds, and the time part =
+- [x] AC9 (C): Deterministic IDs for raw payloads. The same `(dlq_topic, partition, offset)` always gives the same ULID. `ulid.Parse` succeeds, and the time part =
   the DLQ record's Kafka timestamp. A different offset or topic gives a different ID. This covers the `b_envelope_with_wrong_field_type` row (new ID, but stable across
   replays). `TestReplayCrashAfterPublish` includes a raw-payload record. Every OPS-H7f row stays green.
-- [ ] AC10 (C): Stack run, printed **in the job log** of `stack.yml`. After `make test-full` (M4 leaves corrupt-PDF records in `papers.downloaded.dlq`):
+- [x] AC10 (C): Stack run, printed **in the job log** of `stack.yml`. After `make test-full` (M4 leaves corrupt-PDF records in `papers.downloaded.dlq`):
   `dlq list --all`, then `dlq replay --limit 1` twice, then `dlq list --all` again, with `kafka-get-offsets.sh --topic papers.downloaded` before and after
   each replay. Then two concurrent `replay` runs, showing exactly one exit 1 with the lock message.
-- [ ] AC11 (D): `make test-py-light` passes with and without `tests/test_evaluate_extraction.py` present. The ownership-check warning threshold is as in Scope D.
-- [ ] AC12 (E): `crawl --rate-limit 1s` fails before any connection with an error naming the 3 s minimum (test). A `Crawl` over 3 pages against
+- [x] AC11 (D): `make test-py-light` passes with and without `tests/test_evaluate_extraction.py` present. The ownership-check warning threshold is as in Scope D.
+- [x] AC12 (E): `crawl --rate-limit 1s` fails before any connection with an error naming the 3 s minimum (test). A `Crawl` over 3 pages against
   httptest (test interval) sends requests spaced by the limiter, and a 429 retry waits on it too (test). `stack.yml`'s `crawl --query "cat:cs.LG" --limit 2` stays green with 0 replay misses.
-- [ ] AC13: README covers the new behaviour: `replay` needs a migrated Postgres, the reset query (`DELETE FROM … WHERE dlq_topic = $1`),
+- [x] AC13: README covers the new behaviour: `replay` needs a migrated Postgres, the reset query (`DELETE FROM … WHERE dlq_topic = $1`),
   "run `--dry-run` first after deploy", the lock, and the hung-holder `pg_stat_activity` / `pg_terminate_backend` query.
   The PR body carries the FYI for Mahesh that a raw payload's replayed ULID time = the DLQ record's time, not the original event's.
-- [ ] AC14: CI green on the draft PR: `Go` (`-race`), `DB`, `Full stack`, `Python` light/ML, `Agent ownership check`. `make test-unit` and `make lint` green.
+- [x] AC14: CI green on the draft PR: `Go` (`-race`), `DB`, `Full stack`, `Python` light/ML, `Agent ownership check`. `make test-unit` and `make lint` green.
 - [ ] Docs: after merge, pm-lead flips Product PRD OPS-2 to ✅ (docs PR, no ticket).
 
 ## Verification
@@ -88,7 +88,7 @@ make stack-up && ./bin/arxivlens migrate && make test-full
 ```
 
 ## Checklist
-- [ ] QA #133 r2 nit 8: pin `context.WithoutCancel` on the `MarkResolved` commit (mutants W1/W2 survive): a `fakePublisher` that cancels the run ctx inside `Publish`, a `fakeStore.MarkResolved` returning `ctx.Err()`; assert the record is logged and the next run publishes 0. Being covered in #134.
+- [x] QA #133 r2 nit 8: pin `context.WithoutCancel` on the `MarkResolved` commit (mutants W1/W2 survive): a `fakePublisher` that cancels the run ctx inside `Publish`, a `fakeStore.MarkResolved` returning `ctx.Err()`; assert the record is logged and the next run publishes 0. Done in #134 (`29dbb38`, `TestReplayCommitSurvivesCancel`; W1/W2 killed, QA #134 r2).
 
 ## Notes
 - 2026-11-28 (pm-lead): bundle created in the process reset from the four OPS-H7 sub-specs. Their detailed AC history and design
@@ -106,3 +106,4 @@ make stack-up && ./bin/arxivlens migrate && make test-full
 - 2026-11-28 (backend-engineer): QA r1 rework (round 1 of 2) on #133. All 7 findings are fixed. Findings 1-5 and 7 are in `bbb2657` (+112/-17); finding 6 is the build notes in `docs/design/OPS-H7.md` (`e377d7b`). I re-ran QA's 45 mutants (`09-harness.txt` shapes, R10/R13 anchors updated for `WithoutCancel`) in scratch copies, never pushed: 45/45 killed by the PR's own tests, including S1, S3-S7, R15, R21, R23-R26, R28 and C8. Merged into B-PIPE-2 with merge commit `96025da` (#134; no force-push).
 - 2026-11-28 (pm-lead): #133 (B-PIPE-1, `bbb2657`) APPROVED and raised: PR body rewritten with evidence, marked ready, label `ready-to-merge`. The 1,316-line size is accepted without a cut (730 lines are tests; the risky surface is concentrated). Merge #133 first, then retarget #134 to `main`. OPS-2 stays ◐ until #134 merges.
 - 2026-11-28 (backend-engineer): #134 QA r1 rework (round 1 of 2) is `29dbb38` (+70/-1, test-only). Finding 1: `TestReplayRawIDsPerRecord`. Finding 2: unlock-release rounds in `TestAdvisoryLock_Integration`, plus `TestReplayLockErrorStops`. Finding 3: `TestReplayCommitSurvivesCancel`. I re-ran QA's `mutants134.py` (69 mutants) in scratch copies, never pushed: 69/69 killed by the PR's own tests. That count needed L2 and I8 re-anchored, because QA's versions don't compile (unused `holder`, missing `time` import). #133 was not touched.
+- 2026-11-29 (pm-lead): #134 (B-PIPE-2) **APPROVED** and raised on head `15d26d6`. That head merges `origin/main` after #133's squash merge; there was no force-push, and the diff is byte-identical to QA's `bbb2657..29dbb38` (orchestrator, re-checked by pm-lead). CI 7/7 green on `15d26d6`. PR body rewritten with evidence, marked ready, label `ready-to-merge`. AC8–AC10, AC13 and AC14 met; the Checklist item is done. After #134 merges: B-PIPE → Done, and pm-lead opens the docs PR for Product PRD OPS-2 → ✅. Known-poison handling is a new-scope decision for Mahesh (report, PM review B-PIPE-2), not a ticket.

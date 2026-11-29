@@ -291,3 +291,56 @@ Deferred: the coordinator asked for one combined check once both #133 and #134 p
 - Then QA runs the diff-identity check and confirms CI green.
 - Then pm-lead final review (Large), raise, and Mahesh merges.
 - #133 is already merged (`213416b`).
+
+---
+
+# PM review (B-PIPE-2) · PR #134 · head `15d26d681f9a8fd41d825ae76c33875d96bb7ba1` · 2026-11-29
+
+**Verdict: APPROVE.** PR raised: description rewritten with the evidence, marked ready for review, label `ready-to-merge`.
+
+**Inputs:** ticket `agents/tasks/B-PIPE.md` (AC8–AC10, rest of AC13, AC14, Checklist); design `docs/design/OPS-H7.md` (Q4, Q5, PM decision);
+Product PRD OPS-2/OPS-3; QA #134 rounds 1 and 2 above, including the combined PM-equivalent check. I opened every #134 evidence file
+(`p2-01` … `p2-05`, `p2r2-00` … `p2r2-03`). I checked the PR on the REST API: head `15d26d6`, base `main`, `mergeable_state=clean`,
+11 files, +408/−50, and all 7 check runs on `15d26d6` are `success`.
+
+**Identity check (QA finding 5), done by the orchestrator, not by QA.** Because #133 was squash-merged (`213416b`), #134 conflicted
+on 8 files. The orchestrator merged `origin/main` into the branch (merge commit `15d26d6`, no force-push; QA's suggested
+rebase + force-push would have broken the "never force-push" rule) and resolved each conflict to the branch's side. That's safe because
+`main` equals `bbb2657` on those paths. The orchestrator then confirmed that `git diff origin/main 15d26d6` is byte-identical to
+`git diff bbb2657 29dbb38`. I re-ran that `cmp` in `app/` and got `IDENTICAL` (11 files, +408/−50); `origin/main` is an ancestor of `15d26d6`.
+So QA's round-2 PASS on `29dbb38` (69/69 mutants killed, rework rows green) applies unchanged to the head being merged, and CI on
+`15d26d6` covers the post-merge tree. No re-review of the code was needed.
+
+## Decisions
+1. **PRD fit.** With #133 merged, this completes OPS-2 ("operator recovers failed papers", §5.3). A second concurrent replay of the
+   same DLQ is refused with the holder's pid and publishes nothing. The stack run proves it with a lock that really was held
+   (`pg_locks` held = 1, A exit 0, B exit 1 with the message). A crashed holder frees the lock, and a hung one can be found and killed
+   with the README query. OPS-3 is strengthened: raw payloads now get one stable ULID per DLQ record, so a crash re-publish dedupes in
+   the processor's L2 ledger, and different raw records can't collide (I7–I9 killed by `TestReplayRawIDsPerRecord`). The commit
+   survives Ctrl-C (W1/W2 killed).
+2. **Scope.** This is exactly part C (AC8, AC9, AC10, the rest of AC13) plus the ticket Checklist item (#133 nit 8, `WithoutCancel`),
+   with nothing extra. There's no envelope, `events.py`, `DLQPayload` or HTTP change, so no ADR, as the design's PM decision allows.
+   Every file is backend-owned, and the ownership check is green.
+3. **Evidence covers every AC; nothing that matters is left "⚠ unverified".**
+   - AC8: `p2-01`, `p2-02` (db.yml requires `TestAdvisoryLock_Integration` to PASS), `p2r2-01` (unlock rounds, lock-error row).
+   - AC9: `p2-01`, `p2r2-01`, `p2r2-02b` (I1–I10 killed).
+   - AC10: `p2-03` (stack job log: `list` → dry run → `replay --limit 1` ×2 with end offsets 3→4→5 → `list`, then the locked pair).
+   - AC13: README diff, plus the ULID-time FYI kept in the PR body.
+   - AC14: 7/7 green on `15d26d6`.
+
+   The AC10 stack proof ran on `96025da`. The B-PIPE step's script and the code it exercises are unchanged since then (the
+   rework is test-only, and the identity check holds), and the step is green again on `15d26d6`.
+4. **Size.** 458 changed lines, well inside the ~800 bundle and easy to follow.
+5. **Docs.** The README replay section was rewritten: the "until B-PIPE-2" caveats are gone, and the lock, the hung-holder query,
+   SIGINT/SIGTERM and the event-ID rule are added. The PRD OPS-2 row goes ◐ → ✅ in a docs PR **after** #134 merges (not now).
+
+## Decisions for Mahesh (not blockers)
+- **Known-poison handling (new scope).** A permanently corrupt input (stack: `9999.00001`, corrupt PDF) re-enters the DLQ on every
+  replay as a new offset, and each replay resolves it once (design Q5, as built). Today the operator stops the loop with `--error-type`
+  or by fixing the input. Should replay learn to recognise and park "known-poison" records (e.g. same `event_id` failed N times), or
+  is the manual stop enough for a single-operator tool? If you want it, it becomes a new bundle; it isn't a ticket now.
+- **FYI (no action):** a replayed raw payload's ULID time part and `occurred_at` are the DLQ record's Kafka timestamp, not the
+  original event's (design Q5; documented in the README and the PR body).
+
+## Merge
+- Mahesh merges #134 when satisfied. After that, pm-lead opens the docs PR for Product PRD OPS-2 → ✅ and moves B-PIPE to Done.
