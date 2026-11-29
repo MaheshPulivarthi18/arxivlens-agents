@@ -8,7 +8,7 @@
 | **Depends on** | B-PIPE (Done, #133/#134). No ADR: the schema change is one new table and one new index only (AGENTS.md §2). **Shared file:** `README.md` (the "DLQ replay" section, lines 188–230 at `41956e9`); B-ASK edits line 167. The design can start now. The build branch starts once B-ASK is merged, or pm-lead confirms at pick time that no open PR touches `README.md` |
 | **Jira** | `KAN-n` (one story; `labels = "task-B-DLQ2"`) |
 | **Tier** | Large. Design first: a new `docs/design/B-DLQ2.md` (template, about 1–2 pages), which pm-lead approves before code. Don't append to the 400-line `OPS-H7.md`; link it instead |
-| **Size estimate** | ~600 changed lines incl. tests: migration ~25, `internal/dlq/store.go` ~+70, `manager.go` ~+90, `cmd/arxivlens/main.go` ~+70, `manager_test.go` ~+200, `store_integration_test.go` ~+80, `cmd/arxivlens/dlq_test.go` ~+40, `tests/test_m4_chaos.py` ~+40, `db.yml` ~+10, `README.md` ~+15 |
+| **Size estimate** | ~790 changed lines incl. tests (design table: ≈300 code, ≈465 tests). One PR up to ~850 is approved with no test cuts; past ~900, stop and report (PM decision, answer 2) |
 | **Absorbs** | The "DLQ known-poison" decision (B-PIPE-2 PM review, `agents/reviews/B-PIPE/report.md` › Decisions for Mahesh; B-PIPE-1 QA finding 4) |
 | **Branch** | `agent/backend/B-DLQ2` from `origin/main` |
 | **Status** | Design, awaiting PM approval (`docs/design/B-DLQ2.md`) |
@@ -86,6 +86,9 @@ question that only Mahesh can answer means the task becomes `Blocked (needs deci
       - `dlq parked` lists it.
       Quote the test's PASSED line from the job log. If the runner prints only dots, quote the summary line and the
       test's own print.
+      Cleanup (PM decision, answer 3): snapshot this topic's rows of all three replay tables at the start and
+      restore them exactly in `finally`. Don't do a blanket reset and don't reorder `stack.yml`. Quote the test's
+      duration and the `AC4: make test-full` step total against its 20 min.
 - [ ] AC8 Mutation. DLQ replay checkpoints are risky code (AGENTS.md §2). QA runs these locally and never pushes
       them. Each must fail a named test:
       - M1: `>=` → `>` in the threshold;
@@ -97,6 +100,13 @@ question that only Mahesh can answer means the task becomes `Blocked (needs deci
       - M7: unpark without the lock;
       - M8: unpark publishes the oldest instead of the newest copy;
       - M9: `MaxReplays = 0` parks.
+      - M1b: the count SQL `>=` → `>` (the unpark's own publish is try 1 of N);
+      - M10: unpark writes before `Publish`;
+      - M11: drop unpark's event_id identity guard;
+      - M12: drop the dry-run tally;
+      - M13: a `ReplayCount` error treated as 0.
+      The SQL mutants (M1b, M2, M3, M6 integration half) run against a local Postgres 16. Without one, QA writes
+      "not run: no Postgres" and pm-lead decides at final review.
 - [ ] AC9 CI green on the PR head: `Go (vet, gofmt, test, build)`, `DB (migrate twice, HNSW plan + recall)`,
       `Full stack (compose + make test-full)` and `Agent ownership check`. `git diff origin/main --
       shared/ migrations/00000[1-5]*` is empty.
@@ -129,4 +139,9 @@ git diff origin/main -- shared/ 'migrations/000001*' 'migrations/000002*' 'migra
   - its `outcome` CHECK allows only `replayed`/`unreplayable`, so parked records get their own table (Q3) rather than
     an ALTER, which would need an ADR;
   - the latest migration is `000005_crawl_watermarks`.
+- 2026-11-29 (pm-lead): Design approved with conditions C1–C5 (`docs/design/B-DLQ2.md` › PM decision). Answers to the design's open questions:
+  1. `>=`: the unpark is try 1 of N, and the README says so.
+  2. One PR of up to ~850 lines, no test cuts; past ~900, report.
+  3. AC7 restores a snapshot of the replay state rather than resetting it, and `stack.yml` keeps its order.
+  AC7 and AC8 are amended above. Build starts after B-ASK merges.
 - 2026-11-29 (backend-engineer): Design written, `docs/design/B-DLQ2.md` (read on `41956e9`). Q1 verified for both DLQ writers (Go `consumer.go:168-176`, Python `kafka_client.py:102-106`): consumed bytes, no stop. Agrees with the Q2–Q9 defaults, with clarifications: a dry-run tally; the unpark publish counts as try 1 of N; unpark re-reads the copy from Kafka. Size ≈ 790 (above ~600: the fakes grow with `Store`). 3 open questions for pm-lead. Status: Design, awaiting PM approval; no code.

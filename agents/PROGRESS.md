@@ -1242,3 +1242,15 @@ Format:
   - Board: 5 decision rows removed, ADR-0025 and the ADR-0011 sub-question added.
   - Independence: B-ASK's files (`rag.go`, `rag_test.go`, README:167) don't overlap #131. B-DLQ2's build waits for B-ASK because both edit `README.md`.
   - Jira not touched; the orchestrator creates the stories.
+- 2026-11-29 · pm-lead · B-DLQ2 design review (`docs/design/B-DLQ2.md` @ `f599339`): **Approved with conditions.**
+  - Answers:
+    1. `>=`, so the unpark's publish is try 1 of N.
+    2. One PR of up to ~850 lines, no test cuts; past ~900, report.
+    3. AC7 snapshots and restores the replay state for `papers.downloaded.dlq` rather than resetting it; `stack.yml` keeps its order, because B-PIPE's step needs test_m4's DLQ records.
+  - Conditions:
+    - C1: add mutants M1b and M10–M13 (unpark order, identity guard, dry-run tally, count error);
+    - C2: the SQL mutants run on a local PG16, otherwise "not run" and pm-lead decides;
+    - C3: report AC7's duration against the 20-min `make test-full` step;
+    - C4: README content;
+    - C5: build after B-ASK merges.
+  - Ticket AC7, AC8 and the size estimate are amended; the board row is updated.

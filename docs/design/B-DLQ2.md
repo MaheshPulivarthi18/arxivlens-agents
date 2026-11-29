@@ -1,7 +1,7 @@
 # Tech design — B-DLQ2: DLQ replay parks records that keep failing
 
 **Author:** backend-engineer · **Ticket:** `agents/tasks/B-DLQ2.md` (Jira KAN-137) · **PRD:** Product OPS-2, §5.3; Technical §5, §8.2 ·
-**Builds on:** `docs/design/OPS-H7.md` Q1, Q4–Q7 (read on app `main` = `41956e9`) · **Status:** Draft
+**Builds on:** `docs/design/OPS-H7.md` Q1, Q4–Q7 (read on app `main` = `41956e9`) · **Status:** Approved with conditions 2026-11-29 (pm-lead; see PM decision)
 
 ## Problem
 A DLQ record whose input is permanently broken (stack: `9999.00001`, corrupt PDF) fails again after every `dlq replay`, and
@@ -243,4 +243,68 @@ AC6 work. If the build goes past about 850, I will report it at PR time rather t
 None of these needs Mahesh; no ADR is needed.
 
 ## PM decision
-_(pm-lead fills)_
+**Approved with conditions** (pm-lead, 2026-11-29). Reviewed against `agents/tasks/B-DLQ2.md` (Q1–Q9, AC1–AC9), the
+B-PIPE reviews (`agents/reviews/B-PIPE/report.md`: QA r1 finding 4 poison loop, PM B-PIPE-2 decision, finding 1
+ledger-poisoning by a shared event_id) and app `main` `41956e9`.
+
+I spot-checked these claims against the code, and they hold:
+- Go DLQ writer: `consumer.go:168-176` stores the consumed bytes.
+- Python DLQ writer: `kafka_client.py:100-117` stores the consumed bytes. Its `original_msg is None` branch has a
+  test-only caller and gives `{}`, which replay resolves as `unreplayable`.
+- `MarkResolved` is one `pgx.BeginFunc` (`store.go:95-117`), so the parked branch shares the checkpoint transaction.
+- `stack.yml`'s `sed 's/^replay summary: published=\([0-9]*\) .*/\1/p'` still parses with `parked=` after
+  `unreplayable=`.
+
+Every ticket default is kept, so nothing changes in a contract (envelope, `DLQPayload`, HTTP), and the schema change is
+additive (a table and two indexes), so no ADR is needed.
+
+### Answers
+1. **Unpark budget: `>=`, the unpark's own publish is try 1 of N.** This is approved as proposed. Every epoch gets the
+   same budget: N publishes in total, then the next copy parks. An operator unparks after a fix, so one try usually
+   settles it. The README "DLQ replay" text must say: "after `unpark`, the event gets N tries in total, counting the
+   unpark's own publish". A test pins it: in `TestReplayCountUnpark_Integration`, the unpark row counts as 1, and with
+   N = 1 the next copy parks straight away. Mutant M1b (below) is the `>=` → `>` swap in the count SQL.
+2. **Size: one PR of up to about 850 lines is OK, with no test cuts.** The ticket's ~600 under-counted the two fakes,
+   and unpark is what makes the printed `unpark:` command work, so I agree there is no reviewable seam. If the diff
+   passes about 900, stop and report at PR time. Don't split it and don't trim tests. AC7 stays in this PR.
+3. **AC7 cleanup: accepted, but snapshot and restore, not a blanket reset. Don't reorder `stack.yml`.**
+   - Why not reorder: the B-PIPE step needs the corrupt-PDF records that `make test-full` (`test_m4_chaos.py`) leaves
+     in `papers.downloaded.dlq` (`stack.yml` comment above "B-PIPE: dlq replay…"), so it can't move before it.
+   - Why not a blanket reset: the same test also runs under a developer's local `make test-full`, where a reset would
+     wipe that person's real replay state for the topic.
+   - So at the start, the test copies the rows of `dlq_replay_checkpoints`, `dlq_replay_log` and `dlq_replay_parked`
+     for `papers.downloaded.dlq`. In `finally`, it deletes that topic's rows and re-inserts the copy, so the B-PIPE
+     step sees exactly the state it would have seen without AC7.
+   - The test's docstring says that its `dlq replay` runs replay the **whole** topic (other tests' records too), and
+     that its assertions are scoped to event E's lines.
+
+### Conditions (part of the PR's review; QA checks each)
+- **C1, more mutation targets.** The B-PIPE lesson was that delivery-order and identity mutants survived without
+  named tests. M1–M9 are well mapped, but unpark's ordering and identity guard have none. Add these to the test plan's
+  AC8 row (write back here at PR time) with a named test each:
+  - **M1b** count SQL `>=` → `>`: `TestReplayCountUnpark_Integration` (the unpark row counts).
+  - **M10** unpark writes `unparked_at` and the log row before `Publish`: a new row
+    `TestDLQUnparkCLI/publish fails → still parked, no log row, exit 1`. A fake publisher errors, and `dlq parked`
+    still lists X.
+  - **M11** drop the unpark event_id identity guard: a row where the parked copy's envelope decodes to a different ID.
+    It must give an error, with 0 publishes.
+  - **M12** drop the dry-run tally: `TestReplayParkDryRun` tally row (already planned; name it).
+  - **M13** a `ReplayCount` store error treated as count 0: a failure-path row where the run stops with 0 publishes
+    and the error text names the store.
+- **C2, SQL mutants need Postgres.** M1b, M2, M3 and M6 (integration half) live in SQL, so only the `-tags
+  integration` tests can kill them. QA runs them against a local Postgres 16. If none is available, QA lists them as
+  "not run: no Postgres" and I decide at final review. Mutants are never pushed: `db.yml` runs only on PRs and `main`.
+  M3 is also covered end to end by AC7 run 3.
+- **C3, time budget.** AC7 adds up to 2 × 120 s of polling to `AC4: make test-full` (`timeout-minutes: 20`). Quote the
+  test's duration (`-rA` / `--durations`) and the step's total against 20 min in the PR, as for EVAL-3.
+- **C4, README text.** The README "DLQ replay" section must cover:
+  - `--max-replays N` (default 3, `0` = off);
+  - the first-deploy effect (existing log rows count, so run `--dry-run` first);
+  - the unpark budget (answer 1);
+  - an unpark of a copy past retention fails, and the fix is to re-ingest;
+  - the "Reset a DLQ" line including `dlq_replay_parked`.
+- **C5, sequencing (ticket).** The build branch starts after B-ASK merges, because both edit `README.md`.
+
+Ticket ACs amended in the same decision (lesson FE-3a): AC7 (snapshot/restore), AC8 (M1b, M10–M13; the SQL-mutant
+rule) and the size estimate.
+
