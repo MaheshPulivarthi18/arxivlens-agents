@@ -70,7 +70,7 @@ gh workflow run eval.yml --ref agent/ai/B-QUAL             # AC3, then read the 
 ## Checklist
 - [ ] (pm-lead) AC1 says "once per `retrieval.jsonl` query"; since `2d197c6` the cpu-only profile times the first 20 (eval.yml step timeout; coordinator 2026-11-29). GPU profiles still time all 78. Reword AC1 or reject.
 - [ ] (pm-lead) Code outside the carried commit is now 265 changed lines (cap ~200 in the PM decision); the growth is QA r1 rework + the cpu-only sample.
-- [ ] (backend, harness) `make eval` step timeout 45 -> 75 min, eval job 180 -> 210 min (main nightly 46161068211 used 44/45 min; #131's cpu-only search sample pushes it over). Draft PR ArxivLens #135 (`agent/backend/B-QUAL-ci`, head `765a290`). Must merge before #131's eval run can pass; then re-dispatch eval on #131.
+- [x] (backend, harness) `make eval` step timeout 45 -> 75 min, eval job 180 -> 210 min (main nightly 46161068211 used 44/45 min; #131's cpu-only search sample pushes it over). Draft PR ArxivLens #135 (`agent/backend/B-QUAL-ci`, head `765a290`). Must merge before #131's eval run can pass; then re-dispatch eval on #131.
 
 ## Notes
 - 2026-11-29 (ai-engineer): QA r2 nits on #131, head `b9ad9da` (+17/−9; 273 changed lines outside the carried commit). The cpu-only sample is now a deterministic `retrieval.jsonl[::4]` (20 queries, all five kinds); the line still prints `n=20/78 (cpu-only sample)`. The test asserts the exact stride and kind coverage; a local first-20 mutant fails it. The PR body is refreshed for rounds 1–2 with QA's proposed AC1 wording. Eval is not re-run: it waits for #135 to merge.
@@ -86,3 +86,4 @@ gh workflow run eval.yml --ref agent/ai/B-QUAL             # AC3, then read the 
   merging the scorer without a baseline. Agents in this sandbox can't reach arxiv.org.
 - AI-5 remains `Blocked (needs ADR-0011)`. Since #119 the relevance cutoff runs over the whole pool, so during a reranker outage `/v1/ask` answers
   from about 20 unchecked hits (citation verification still runs). It is on the decisions list.
+- 2026-11-29 (qa-reviewer): #135 eval run 46241781978 green: `make eval` took 44m13s of the 75-min budget, `GATE: PASS`. Small tier PASS; PR raised (ready, `ready-to-merge`). Next: Mahesh merges #135 → merge `main` into #131 → dispatch eval on #131.

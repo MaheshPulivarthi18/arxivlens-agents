@@ -132,3 +132,21 @@ Evidence (round 2): 10-r2-ci-checks · 11-r2-pytest · 12-r2-mutants-killed · 1
 [nit] The step comment cites B-QUAL's search sample, which is not on `main` until #131 merges. That's acceptable as the stated reason for the headroom.
 
 Evidence (#135): 20-pr135-diff-budget · 21-pr135-ci · 22-pr135-eval-durations
+
+## #135 round 2: PENDING → PASS (Small tier, combined QA + PM) · 2026-11-29
+
+The pending condition is met. On head `765a290`, eval run 46241781978 concluded **success**:
+- `make eval` ran 09:04:19 → 09:48:32Z = **44m13s**, within the new 75-min step budget.
+- `make eval-seed` took 42m10s.
+- The gate printed `GATE: PASS`: Recall@5 0.9850 ≥ 0.8; citation 1.0; refusal 1.0; ask_errors 0 (23).
+
+The six normal checks are green (21).
+
+**Verdict: PASS.** Raised under the Small tier (combined verdict, QA raises the PR):
+- marked ready for review;
+- `ready-to-merge` label added;
+- PR comment posted.
+
+**Merge order:** #135 before #131. After #135 merges, #131 picks up `main` and eval is re-dispatched to satisfy #131's condition (b).
+
+Evidence (#135 r2): 23-pr135-eval-pass (rendered from the live run via `agents/tools/render_evidence.py`).

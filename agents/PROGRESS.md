@@ -1229,3 +1229,4 @@ Format:
 - PR raised: body rewritten with commit-pinned evidence, CI and the verdicts; marked ready for review; label `ready-to-merge`. Ticket ACs ticked, Checklist item done. Jira not touched.
 - New decision for Mahesh on the board: DLQ "known-poison" handling (new scope, not a blocker).
 - After #134 merges: B-PIPE → Done, and a docs PR for Product PRD OPS-2 → ✅.
+- 2026-11-29 15:30 IST · qa-reviewer · B-QUAL · #135 eval run 46241781978 green (`make eval` 44m13s / 75, `GATE: PASS`). Small-tier PASS; #135 raised (ready, `ready-to-merge`). #131 r2 nits in at `b9ad9da` (stride sample, PR body). Waiting on Mahesh: #134, #135.
