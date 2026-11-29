@@ -70,6 +70,7 @@ gh workflow run eval.yml --ref agent/ai/B-QUAL             # AC3, then read the 
 ## Checklist
 - [ ] (pm-lead) AC1 says "once per `retrieval.jsonl` query"; since `2d197c6` the cpu-only profile times the first 20 (eval.yml step timeout; coordinator 2026-11-29). GPU profiles still time all 78. Reword AC1 or reject.
 - [ ] (pm-lead) Code outside the carried commit is now 265 changed lines (cap ~200 in the PM decision); the growth is QA r1 rework + the cpu-only sample.
+- [ ] (backend, harness) `make eval` step timeout 45 -> 75 min, eval job 180 -> 210 min (main nightly 46161068211 used 44/45 min; #131's cpu-only search sample pushes it over). Draft PR ArxivLens #135 (`agent/backend/B-QUAL-ci`, head `765a290`). Must merge before #131's eval run can pass; then re-dispatch eval on #131.
 
 ## Notes
 - 2026-11-29 (ai-engineer): eval run 46110330465 on `32f1166` hit the 45-min `make eval` step timeout (search ~13 min on cpu-only). `2d197c6` (+61/−15): cpu-only times the first 20 queries + warm-up, `search_total`/`search_sample` recorded, line prints `n=20/78 (cpu-only sample)`; new cpu/mps/cuda test asserts exit 0 == `--skip-search`. Local mutants killed: M2 (5 tests fail), sample-off, sample-tail. 332 passed, 2 skipped. Eval re-dispatched: run 46234491265.
