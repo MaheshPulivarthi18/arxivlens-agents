@@ -1272,3 +1272,4 @@ Format:
   - Evidence r3-pm-13..15 rendered from the live run.
   - PR raised: ready for review, `ready-to-merge`.
   - Board: B-QUAL Done (#131 `c2011a8`); B-CITE part c merged (#137 `dde2549`); docs PRs #23–#25 merged, so none open.
+  - The outbound filter rewrote #136's body on PATCH as usual (OPS-H8): all 3 image embeds lost their `!`, links were wrapped in backticks, the 🤖 line was dropped and a footer was appended. Not worked around. The pinned evidence at `95f1ea4` is the record. PR state: open, not draft, `ready-to-merge`, head `b604baf`.
