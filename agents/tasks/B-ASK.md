@@ -168,3 +168,7 @@ gh workflow run eval.yml --ref agent/ai/B-ASK   # AC10; then read the job log
   - Two `TestCitationQuote` fixtures had no rerank score and relied on the old 0-bypass; they now carry 0.9 (assertions unchanged).
   - AC10 not run: the eval workflow is dispatch-only and the author was told not to dispatch it. QA/pm-lead dispatches it once on the final head.
   - api.py: out of scope, ADR-0011 sub-question open (Checklist item stays pending).
+- 2026-11-29 (ai-engineer, round 1): QA nits 1–3 fixed on PR #136, head `78caccf` (tests + README only; `rag.go` unchanged from `4b696a5`, so eval run 46256581005 still applies).
+  - Nit 1: `poolHit` fixtures carry `RRFScore = 1/(60+rank)`. Local scratch check: X5 (evidence score `0` → `h.RRFScore`) survives the `4b696a5` tests and is killed by `TestAskRelevanceUnavailable/quick=false|true`.
+  - Nit 2: README `relevance_unavailable` has its own sentence. Nit 3: `TestAskRerankFallbackLogsResponseTraceID` asserts the reason.
+  - CI 6/6 green on `78caccf`. 214 changed lines.
