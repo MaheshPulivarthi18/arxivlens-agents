@@ -124,6 +124,8 @@ marked unchecked, and gives no answer. A section titled "Appendices" also gets t
         - Product PRD QA-5 keeps ✅, now true during outages too (until this PR it fails open).
 
 ## Checklist
+- [ ] (QA r2 nit, after #131 merges) Reword the stale "bi-encoder fallback" comments in `scripts/evaluate_retrieval.py:95,104,406` and `rag_test.go:1607`: `/internal/rerank` now returns 503 with no cross-encoder.
+- [ ] (pm-lead, after merge) PRD docs PR: Technical §7.2 records that `/internal/rerank` has no bi-encoder fallback; QA-5 covers the outage refusal.
 - [x] (decided by Mahesh 2026-11-29 17:18 IST: **yes, remove it**; done on #136 `3f71f00` + `b604baf`) Remove the bi-encoder fallback in `services/embedder/api.py`
       `/internal/rerank`, so that "no cross-encoder" means 503, which triggers the ADR-0010 fallback and therefore
       this refusal? While that fallback exists, a reranker that failed to load returns dot products > 0, and the new

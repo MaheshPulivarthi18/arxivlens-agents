@@ -81,3 +81,70 @@ This delivers QA-5 / principle 2 during reranker outages: the answer is withheld
 
 ## Hand-off
 When run 46256581005 meets AC10 against nightly 46161068211, this becomes **PASS** and goes to pm-lead. If `relevance_unavailable` shows up in its `refusal_reason counts`, or any gated metric drops below the nightly, it becomes **FAIL** and goes back to ai-engineer. Nits 1–3 can be fixed in this PR or added to the ticket's `## Checklist`.
+
+> Provenance: the Round 2 section below is the qa-reviewer's text, saved verbatim by the orchestrator, because the harness refused the write. Evidence: commit `3764786`.
+
+## Round 2 — PR #136 @ `b604baf` (delta from `4b696a5`: `78caccf`, `3f71f00`, `b604baf`) · 2026-11-29
+
+**Verdict:** PENDING (PASS-pending-eval). No blocking findings; round-1 nits 1–3 are fixed, and the ADR-0011 sub-decision (remove the bi-encoder fallback) is implemented and verified. AC10 waits on eval run 46261081886 on b604baf (in progress at 12:18 UTC, seeding). The stale run 46256581005 is cancelled.
+**Evidence:** https://github.com/MaheshPulivarthi18/arxivlens-agents/tree/3764786b74282fa2e429549cb531eeb57e842168/agents/reviews/B-ASK/evidence (`r2-*`)
+
+### Test results (b604baf)
+| Check | Source | Result |
+|---|---|---|
+| Go, Python M0, Frontend, Agent ownership, DB, Full stack | CI | all 6 succeeded (r2-00). Python M0 `make test-py-ml`: 81 passed, 2 skipped (r2-12) |
+| Go vet + `internal/...` tests | local Go 1.24 stub module | ok; `rag.go` is unchanged since round 1 (r2-01, r2-04) |
+| api.py tests (PR tests copied verbatim, torch/transformers/fastapi stubbed, real pydantic) | local | 11 passed (r2-05; provenance r2-10) |
+| AC10 eval | CI run 46261081886 | **PENDING**. Same criteria as round 1, against nightly 46161068211 (r2-11) |
+
+### Delta review
+- **Round-1 nits.**
+  - Nit 1 (fixed): `poolHit` now sets `RRFScore = 1/(60+rank)`, so X5 is killed (r2-04).
+  - Nit 2 (fixed): the README has a separate `relevance_unavailable` sentence that names the 503 and says there is no bi-encoder fallback.
+  - Nit 3 (fixed): `TestAskRerankFallbackLogsResponseTraceID` now asserts `RefusalReason == "relevance_unavailable"`.
+  - `rag.go` is untouched.
+- **Checklist item (Mahesh, 17:18 IST).** In `api.py` (r2-02):
+  - `/internal/rerank` raises 503 "Reranker model not ready" when the model **or** the tokenizer is None.
+  - The 503 is raised **before** the `try`, so the `except Exception` → 500 branch can't swallow it.
+  - Empty passages still return `[]`.
+  - The `load_models` except now resets both globals, so a partial load (tokenizer loaded, then `.to()`/`.half()` fails) leaves nothing half-loaded, and `/healthz` `reranker` is now accurate.
+  - numpy and the dot-product path are removed.
+  - All three spec bullets are met, including the no-download tests that mock the globals.
+- **End to end** (scratch-only Go test, never pushed; r2-03). The real `EmbedClient` gets a 503 with `{"detail":"Reranker model not ready"}` from an `httptest` server and returns `rerank service returned status 503: …`. Then:
+  - `rerankAndSort` logs `rerank fallback reason="rerank error"` and leaves the scores at 0.
+  - `AskWith` returns `relevance_unavailable` with 3 `unverified` citations and the ADR-0011 text, on both the quick and full paths, with no verifier or extractor calls.
+  - Control: a 200 response with scores of 0.9 gives a quoted answer.
+- **Other callers of the old 200** (r2-09):
+  - `EmbedClient.Rerank` (client.go:93) is used by search and the extractor; any non-200 is an error, which triggers the fallback.
+  - `scripts/evaluate_retrieval.py` already requires `/healthz` `reranker: true` and raises `RerankError` on a failed POST, so it fails closed.
+  - No frontend or other consumer.
+- **Tests not weakened** (r2-07, r2-08).
+  - The only removed test is `test_rerank_bi_encoder_fallback_is_not_serialized_behind_an_in_flight_ingest`, which pinned the deleted fallback. The 503 path takes no lock.
+  - It is replaced by `test_rerank_without_cross_encoder_is_503_not_a_bi_encoder_fallback`, parametrized over 3 model/tokenizer combinations.
+  - Added: `test_rerank_load_models_partial_failure_leaves_no_cross_encoder`. One assertion message is updated to the new log text.
+  - The `_patch_load_models` `model.half = lambda: model` fixture fix **strengthens** a test. CI on `3f71f00` failed `test_rerank_load_models_moves_cross_encoder_to_embedder_device` (`assert None is <_FakeRerankModel>`). On main that test passed vacuously: the fake had no `.half()`, the AttributeError was swallowed, and the half-loaded model stayed set. That is the very state the reset removes; the test now exercises a real successful load.
+- **Scope.** The delta touches README, `rag_test.go`, `api.py`, `tests/test_m0.py` and `tests/test_verify.py`, all ai-engineer paths, and the ownership check is green. The PR total is 241+/56− (297), under 800.
+
+### Mutation, round 2 (local only, never pushed)
+`api.py`, using the PR tests copied verbatim. Negative control: the r2 tests fail 5 times against 4b696a5's `api.py` (r2-06).
+
+| Mutant | Result | Killed by |
+|---|---|---|
+| A1 503 moved inside the try (→ 500) | killed | test_rerank_without_cross_encoder_is_503… [3 params] |
+| A2 model+tokenizer reset removed | killed | test_rerank_load_models_partial_failure_leaves_no_cross_encoder |
+| A2b reset only the model | killed | same |
+| A2c reset only the tokenizer | killed | same |
+| A3 no cross-encoder → 200 with empty scores | killed | test_rerank_without_cross_encoder_is_503… [3 params] |
+| A4 guard `or` → `and` | killed | …_503…[False-True], [True-False] |
+| A5 503 guard before the empty-passages return | killed | …_503… [3 params] |
+| A6 bi-encoder fallback restored | killed | …_503… [3 params] |
+| A7 status 503 → 500 | killed | …_503… [3 params] |
+
+Go round-1 set re-run on b604baf: **15/15 killed**, with X5 now killed (r2-04). Round 2 total: **24/24**.
+
+### Findings (round 2)
+1. [nit] The `scripts/evaluate_retrieval.py:95,104,406` docstring and comments still say `/internal/rerank` "uses bi-encoder dots" or has a "bi-encoder fallback". The guard is still useful, but the wording is stale. #131 (B-QUAL) changes `scripts/evaluate_*.py`, so this goes on the ticket `## Checklist` rather than into this PR. (`rag_test.go:1607`'s "a bi-encoder can return <= 0" comment is the same small staleness.)
+2. [spec] for pm-lead: after merge, the PRD docs PR should also record that `/internal/rerank` has no bi-encoder fallback (Technical PRD §7.2 / embedder API).
+
+### Hand-off
+Once eval run 46261081886 shows `GATE: PASS`, every gated row at or above nightly 46161068211 (or explained by "Appendices" case IDs), no `relevance_unavailable` key in `refusal_reason counts`, and `ask_error_count` no higher than the nightly, this becomes **PASS** and goes to pm-lead. Otherwise it is **FAIL** and goes back to ai-engineer.
