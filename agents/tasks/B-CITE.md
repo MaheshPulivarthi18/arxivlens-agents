@@ -121,3 +121,7 @@ cd frontend && npx vitest run src/lib/bibtex.test.js               # c (CI: Fron
   compares the metadata. Locally (Go 1.25.1, pinned module clones in a scratch copy): build, vet, gofmt, full
   `go test ./...` green; 8/8 mutants killed, 1 equivalent (`[]string{}` instead of nil: `omitempty` omits both).
   Not run: `make test-py`/`lint-fe` (no Python/frontend change), `make eval` (no retrieval change; AC5 is on part a).
+- 2026-11-30 (backend-engineer): part a rework r1 (QA FAIL on `61525ca`): pushed `25b73a0`. Finding 1: extended the
+  outer-SELECT entry of `_GO_TO_EVAL_SQL` in `tests/test_evals_data.py` (RRF_POOL_SQL/`evals/` untouched); locally
+  `pytest tests/test_evals_data.py` 296 passed, 1 skipped. Finding 4: added row `meta.00006` (Alan Turing, Ada Lovelace,
+  Grace Hopper, in that stored order); AC1's row is kept as specced. The sort mutant now fails the test on local PG16 + shim.

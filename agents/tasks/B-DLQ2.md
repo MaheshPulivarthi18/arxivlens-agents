@@ -11,7 +11,7 @@
 | **Size estimate** | ~790 changed lines incl. tests (design table: ≈300 code, ≈465 tests). One PR up to ~850 is approved with no test cuts; past ~900, stop and report (PM decision, answer 2) |
 | **Absorbs** | The "DLQ known-poison" decision (B-PIPE-2 PM review, `agents/reviews/B-PIPE/report.md` › Decisions for Mahesh; B-PIPE-1 QA finding 4) |
 | **Branch** | `agent/backend/B-DLQ2` from `origin/main` |
-| **Status** | Design approved with conditions (2026-11-29, `docs/design/B-DLQ2.md` › PM decision). Build starts after B-ASK merges (`README.md` shared) |
+| **Status** | In QA: PR #138 (draft), round 2 at `2aac976`. QA r1 FAIL (`2554d83`, mutants X2/X13 survived) → reworked |
 
 ## Goal
 A permanently corrupt input (stack: `9999.00001`, corrupt PDF) comes back to the DLQ at a new offset every time it is
@@ -145,3 +145,4 @@ git diff origin/main -- shared/ 'migrations/000001*' 'migrations/000002*' 'migra
   3. AC7 restores a snapshot of the replay state rather than resetting it, and `stack.yml` keeps its order.
   AC7 and AC8 are amended above. Build starts after B-ASK merges.
 - 2026-11-29 (backend-engineer): Design written, `docs/design/B-DLQ2.md` (read on `41956e9`). Q1 verified for both DLQ writers (Go `consumer.go:168-176`, Python `kafka_client.py:102-106`): consumed bytes, no stop. Agrees with the Q2–Q9 defaults, with clarifications: a dry-run tally; the unpark publish counts as try 1 of N; unpark re-reads the copy from Kafka. Size ≈ 790 (above ~600: the fakes grow with `Store`). 3 open questions for pm-lead. Status: Design, awaiting PM approval; no code.
+- 2026-11-30 (orchestrator): Built on `agent/backend/B-DLQ2` from `c842611` (B-ASK merged); draft PR #138 at `2554d83`, 1109 changed lines. **Mahesh approved one PR at this size (2026-11-30, live: "One PR, 1109 lines")**, so no split and no test cuts. Developer local checks: Go 1.25.1 via pinned module clones, `go test ./...` and `-tags integration` on local PG16 pass; all 15 AC8 mutants killed. QA r1 FAIL: X2 (unpark epoch not per-event) and X13 (unpark commit cancel) survived; nits 3, 4, 7 fixed in rework r1 (`2aac976`, +47/−23, total 1165 lines); C1 AC8 row written back to the design. Nit 6 (C3 numbers in the PR body: step 59 s vs 20 min, suite 57.76 s, polls 0.6 s + 1.2 s) goes into the PR description at PM time.
