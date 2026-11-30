@@ -112,3 +112,12 @@ cd frontend && npx vitest run src/lib/bibtex.test.js               # c (CI: Fron
   copy, never committed): build, vet, gofmt, `go test ./...` all green; integration tests ran on a local PG16 with a
   pgvector shim (halfvec as a text domain, `<=>` as a SQL cosine function, no HNSW index): `TestSearchProvenance` and
   `TestSearchProvenancePaperMetadata` PASS. 9/9 local mutants killed. CI `db.yml` (real pgvector) is the source of truth.
+- 2026-11-30 (ai-engineer): part b built on `agent/ai/B-CITE` @ `152b538`, stacked on part a (`61525ca`), not pushed
+  (upstream unset; push with `git push -u origin agent/ai/B-CITE`). +143/−3 in `rag.go` (6) and `rag_test.go`; ownership
+  check OK (146 lines). `newCitation` is the only `Citation` constructor, so the copy (`slices.Clone` for authors) covers
+  answers and all four refusal reasons with no per-path code. Tests: `TestCitationPaperMetadata`,
+  `TestAskCitationsCarryPaperMetadata` (quoted, synthesized, all_citations_unsupported, verification_unavailable,
+  insufficient_evidence, relevance_unavailable), `TestAskResponseShapeAndConstructor` extended, `checkEvidence` also
+  compares the metadata. Locally (Go 1.25.1, pinned module clones in a scratch copy): build, vet, gofmt, full
+  `go test ./...` green; 8/8 mutants killed, 1 equivalent (`[]string{}` instead of nil: `omitempty` omits both).
+  Not run: `make test-py`/`lint-fe` (no Python/frontend change), `make eval` (no retrieval change; AC5 is on part a).
