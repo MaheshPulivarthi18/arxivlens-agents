@@ -1,0 +1,21 @@
+$ gh api repos/MaheshPulivarthi18/ArxivLens/actions/jobs/141950211480/logs
+SUMMARY (CI job 141950211480 'DB (migrate twice, HNSW plan + recall)' @ 61525ca, real pgvector/pgvector:pg16):
+--- PASS: TestSearchProvenancePaperMetadata (0.04s)
+--- PASS: TestSearchProvenance (0.03s)
+
+Log lines 1699-1712 (timestamps stripped):
+=== RUN   TestSearchProvenancePaperMetadata
+    search_metadata_integration_test.go:119: METADATA arxiv_id=meta.00001 authors=[]string{"Ada Lovelace", "Alan Turing"} published_year=2017 json={"chunk_id":10005,"arxiv_id":"meta.00001","title":"Metadata meta.00001","section":"","content":"zyxmeta passage a","rrf_score":0.03278688524590164,"version":1,"authors":["Ada Lovelace","Alan Turing"],"published_year":2017}
+    search_metadata_integration_test.go:119: METADATA arxiv_id=meta.00002 authors=[]string(nil) published_year=0 json={"chunk_id":10006,"arxiv_id":"meta.00002","title":"Metadata meta.00002","section":"","content":"zyxmeta passage b","rrf_score":0.03225806451612903,"version":1}
+    search_metadata_integration_test.go:119: METADATA arxiv_id=meta.00003 authors=[]string{"Grace Hopper"} published_year=0 json={"chunk_id":10007,"arxiv_id":"meta.00003","title":"Metadata meta.00003","section":"","content":"zyxmeta passage c","rrf_score":0.031746031746031744,"version":1,"authors":["Grace Hopper"]}
+    search_metadata_integration_test.go:119: METADATA arxiv_id=meta.00004 authors=[]string(nil) published_year=2016 json={"chunk_id":10008,"arxiv_id":"meta.00004","title":"Metadata meta.00004","section":"","content":"zyxmeta passage d","rrf_score":0.03125,"version":1,"published_year":2016}
+    search_metadata_integration_test.go:119: METADATA arxiv_id=meta.00005 authors=[]string{"Barbara Liskov"} published_year=0 json={"chunk_id":10009,"arxiv_id":"meta.00005","title":"Metadata meta.00005","section":"","content":"zyxmeta passage e","rrf_score":0.03076923076923077,"version":1,"authors":["Barbara Liskov"]}
+--- PASS: TestSearchProvenancePaperMetadata (0.04s)
+=== RUN   TestSearchProvenance
+    search_provenance_integration_test.go:113: PROVENANCE chunk_id=10010 arxiv_id=prov.00001 version=1 page=nil rrf_score=0.032787 json={"chunk_id":10010,"arxiv_id":"prov.00001","title":"Provenance v1","section":"","content":"zyxprov alpha one","rrf_score":0.03278688524590164,"version":1}
+    search_provenance_integration_test.go:113: PROVENANCE chunk_id=10011 arxiv_id=prov.00001 version=2 page=nil rrf_score=0.032258 json={"chunk_id":10011,"arxiv_id":"prov.00001","title":"Provenance v2","section":"","content":"zyxprov alpha two","rrf_score":0.03225806451612903,"version":2}
+    search_provenance_integration_test.go:113: PROVENANCE chunk_id=10012 arxiv_id=prov.00001 version=2 page=6 rrf_score=0.031746 json={"chunk_id":10012,"arxiv_id":"prov.00001","title":"Provenance v2","section":"","content":"zyxprov beta two","rrf_score":0.031746031746031744,"version":2,"page":6}
+--- PASS: TestSearchProvenance (0.03s)
+PASS
+ok  	arxivlens/internal/query	44.478s
+

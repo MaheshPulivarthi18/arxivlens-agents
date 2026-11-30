@@ -1,0 +1,14 @@
+$ bash -c export PATH=/usr/local/go1.25.1/bin:$PATH GOFLAGS=-mod=mod GOPROXY=off GOTOOLCHAIN=local; echo 'scratch copy differs from PR head only in go.mod (replace lines):'; diff -rq --exclude=.git --exclude=frontend . /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-cite-a/head; cd /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-cite-a/head && DATABASE_URL='postgres://root@/qa?host=/tmp/qa-cite-a-pg.MbUf&port=55433&sslmode=disable' go test -count=1 -tags integration ./internal/query/ -run '^(TestSearchProvenancePaperMetadata|TestSearchProvenance)$' -v 2>&1 | grep -E '^(--- |PASS|FAIL|ok)|METADATA' | cut -c1-230
+scratch copy differs from PR head only in go.mod (replace lines):
+Files ./go.mod and /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-cite-a/head/go.mod differ
+    search_metadata_integration_test.go:119: METADATA arxiv_id=meta.00001 authors=[]string{"Ada Lovelace", "Alan Turing"} published_year=2017 json={"chunk_id":166,"arxiv_id":"meta.00001","title":"Metadata meta.00001","section":"",
+    search_metadata_integration_test.go:119: METADATA arxiv_id=meta.00002 authors=[]string(nil) published_year=0 json={"chunk_id":167,"arxiv_id":"meta.00002","title":"Metadata meta.00002","section":"","content":"zyxmeta passage b"
+    search_metadata_integration_test.go:119: METADATA arxiv_id=meta.00003 authors=[]string{"Grace Hopper"} published_year=0 json={"chunk_id":168,"arxiv_id":"meta.00003","title":"Metadata meta.00003","section":"","content":"zyxmeta
+    search_metadata_integration_test.go:119: METADATA arxiv_id=meta.00004 authors=[]string(nil) published_year=2016 json={"chunk_id":169,"arxiv_id":"meta.00004","title":"Metadata meta.00004","section":"","content":"zyxmeta passage
+    search_metadata_integration_test.go:119: METADATA arxiv_id=meta.00005 authors=[]string{"Barbara Liskov"} published_year=0 json={"chunk_id":170,"arxiv_id":"meta.00005","title":"Metadata meta.00005","section":"","content":"zyxme
+--- PASS: TestSearchProvenancePaperMetadata (0.08s)
+--- PASS: TestSearchProvenance (0.06s)
+PASS
+ok  	arxivlens/internal/query	0.155s
+
+[exit code 0]

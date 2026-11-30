@@ -1,0 +1,10 @@
+$ bash -c echo '== PR head 61525ca'; python3 -m pytest -q tests/test_evals_data.py 2>&1 | tail -3; echo '== main c842611'; cd /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-cite-a/../mainchk && git log --oneline -1 && python3 -m pytest -q tests/test_evals_data.py 2>&1 | tail -1
+== PR head 61525ca
+=========================== short test summary info ============================
+FAILED tests/test_evals_data.py::test_rrf_pool_sql_mirrors_search_go - Assert...
+1 failed, 295 passed, 1 skipped in 0.70s
+== main c842611
+c842611 B-ASK: /v1/ask refuses with evidence when the relevance check is down (ADR-0011); "Appendices" is auxiliary (#136)
+296 passed, 1 skipped in 0.94s
+
+[exit code 0]

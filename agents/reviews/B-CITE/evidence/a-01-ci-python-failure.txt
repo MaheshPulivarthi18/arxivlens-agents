@@ -1,0 +1,59 @@
+$ gh api repos/MaheshPulivarthi18/ArxivLens/actions/jobs/141950196780/logs
+SUMMARY (CI job 141950196780 'Python M0 unit tests' @ 61525ca):
+FAILED tests/test_evals_data.py::test_rrf_pool_sql_mirrors_search_go - AssertionError: assert 'WITH vector_....id LIMIT $5;' == 'WITH vector_....id LIMIT $5;'
+1 failed, 370 passed, 2 skipped in 10.35s
+make: *** [Makefile:58: test-py-light] Error 1
+##[error]Process completed with exit code 2.
+
+Failure detail, log lines 250-299 (timestamps stripped):
+=================================== FAILURES ===================================
+_____________________ test_rrf_pool_sql_mirrors_search_go ______________________
+
+    def test_rrf_pool_sql_mirrors_search_go():
+        sql = evaluate_retrieval.RRF_POOL_SQL
+        assert sql.count("LIMIT 50") == 2 and evaluate_retrieval.RRF_ARM_LIMIT == 50
+        assert "WHERE ce.model = %(model)s" in sql
+        assert "1.0/(60 + v.rank)" in sql and "1.0/(60 + k.rank)" in sql
+        assert "ORDER BY ce.embedding <=> %(vec)s::halfvec" in sql
+        assert "ORDER BY ts_rank_cd(pc.content_tsv, q) DESC" in sql
+        assert "ce.model = %(model)s" in evaluate_retrieval.DENSE_SQL
+        go = os.path.join(os.path.dirname(EVALS), "internal", "query", "search.go")
+        # drift guard: production still uses the values mirrored above. A missing search.go fails (no silent skip).
+        assert os.path.exists(go), f"{go} missing: the ADR-0010 parity guard cannot run"
+        with open(go, encoding="utf-8") as f:
+            src = f.read()
+        assert src.count("LIMIT 50") == 2
+        assert "WHERE ce.model = $2" in src
+        assert "1.0/(60 + v.rank)" in src and "1.0/(60 + k.rank)" in src
+    
+        # (b) pool size: const RerankPool in search.go == RRF_POOL_SIZE
+        pool = re.findall(r"^const RerankPool = (\d+)\s*$", src, re.M)
+        assert pool == [str(evaluate_retrieval.RRF_POOL_SIZE)], pool
+    
+        # (c) whole-query parity: normalised search.go SQL with only the listed differences == RRF_POOL_SQL.
+        # The query is rebuilt from the Go consts (hybridSearchSQL with vectorHitsSQL spliced in), and fetchCandidates
+        # must run exactly that const, after the HNSW settings, so an orphaned const or a new inline query fails here.
+        assert len(re.findall(r"\.Exec\(ctx, hnswSearchSettings\)", src)) == 1
+        assert len(re.findall(r"\.Query\(ctx, hybridSearchSQL,", src)) == 1
+        assert src.index("Exec(ctx, hnswSearchSettings)") < src.index("Query(ctx, hybridSearchSQL,")
+        go_sql = _go_string_const(src, "hybridSearchSQL")
+        assert go_sql.count("LIMIT 50") == 2 and "WHERE ce.model = $2" in go_sql
+        assert _go_string_const(src, "vectorHitsSQL") in go_sql
+        go_norm = _norm_sql(go_sql)
+        for go_frag, eval_frag in _GO_TO_EVAL_SQL:
+            assert go_norm.count(go_frag) == 1, f"allowed difference not found once in search.go: {go_frag!r}"
+            go_norm = go_norm.replace(go_frag, eval_frag)
+        eval_norm = _norm_sql(sql)
+        for name, n in _EVAL_PLACEHOLDERS.items():
+            eval_norm = eval_norm.replace(name, n)
+        assert "%(" not in eval_norm, eval_norm
+>       assert eval_norm == go_norm
+E       AssertionError: assert 'WITH vector_....id LIMIT $5;' == 'WITH vector_....id LIMIT $5;'
+E         
+E         Skipping 536 identical leading characters in diff, use -v to show
+E         - .content, array_remove(p.authors, NULL) AS authors, EXTRACT(YEAR FROM p.published_at AT TIME ZONE 'UTC')::int AS published_year, COALESCE(1.0/(60 + v.rank), 0) + COALESCE(1.0/(60 + k.rank), 0) AS rrf_score FROM paper_chunks c JOIN papers p ON p.id = c.paper_id LEFT JOIN vector_hits v ON v.chunk_id = c.id LEFT JOIN keyword_hits k ON k.chunk_id = c.id WHERE v.chunk_id IS NOT NULL OR k.ch
+E         ?          -----------------------------------------------------------------------------------------------------------------------
+E         + .content, COALESCE(1.0/(60 + v.rank), 0) + COALESCE(1.0/(60 + k.rank), 0) AS rrf_score FROM paper_chunks c JOIN papers p ON p.id = c.paper_id LEFT JOIN vector_hits v ON v.chunk_id = c.id LEFT JOIN keyword_hits k ON k.chunk_id = c.id WHERE v.chunk_id IS NOT NULL OR k.chunk_id IS NOT NULL ORDER BY rrf_score DESC, c.id LIMIT $5;
+
+tests/test_evals_data.py:403: AssertionError
+

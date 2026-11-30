@@ -1,0 +1,33 @@
+$ python3 -I tools/mutants.py <scratch copy of 61525ca> <local PG16+shim DATABASE_URL>
+mutant                                           unit suite                   integration (PG16+shim)       
+M0 control (unmutated head)                      control   unit: pass
+                                                           integ: pass
+M1 drop array_remove (NULL element scanned)      KILLED    unit: FAIL TestSearchSQLOuterSelectOnly
+                                                           integ: FAIL TestSearchProvenancePaperMetadata
+M2 year in session zone, not UTC                 KILLED    unit: FAIL TestSearchSQLOuterSelectOnly
+                                                           integ: FAIL TestSearchProvenancePaperMetadata
+M3 authors sorted, not arXiv order               KILLED    unit: FAIL TestSearchSQLOuterSelectOnly
+                                                           integ: pass
+M4 year < 1991 -> <= 1991                        KILLED    unit: FAIL TestPaperMetadata
+                                                           integ: pass
+M5 firstArxivYear 1991 -> 1                      KILLED    unit: FAIL TestPaperMetadata
+                                                           integ: FAIL TestSearchProvenancePaperMetadata
+M6 empty authors kept as []                      KILLED    unit: FAIL TestPaperMetadata
+                                                           integ: FAIL TestSearchProvenancePaperMetadata
+M7 no omitempty on authors                       KILLED    unit: FAIL TestSearchHitPaperMetadataJSON
+                                                           integ: FAIL TestSearchProvenancePaperMetadata
+M8 no omitempty on published_year                KILLED    unit: FAIL TestSearchHitPaperMetadataJSON
+                                                           integ: FAIL TestSearchProvenancePaperMetadata
+M9 mapping not applied after scan                KILLED    unit: pass
+                                                           integ: FAIL TestSearchProvenancePaperMetadata
+M10 year passed through unfiltered               KILLED    unit: FAIL TestPaperMetadata
+                                                           integ: FAIL TestSearchProvenancePaperMetadata
+M11 scan order authors<->year                    KILLED    unit: FAIL TestSearchSQLColumnsMatchScan
+                                                           integ: FAIL TestSearchProvenancePaperMetadata
+M12 ranking: ORDER BY rrf_score ASC              KILLED    unit: FAIL TestSearchSQLOuterSelectOnly
+                                                           integ: pass
+M13 ranking: drop keyword arm from rrf           KILLED    unit: FAIL TestSearchSQLOuterSelectOnly
+                                                           integ: pass
+M14 year from updated_at not published_at        KILLED    unit: FAIL TestSearchSQLOuterSelectOnly
+                                                           integ: FAIL TestSearchProvenancePaperMetadata
+

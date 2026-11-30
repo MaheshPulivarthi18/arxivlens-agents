@@ -1,0 +1,22 @@
+$ gh api repos/MaheshPulivarthi18/ArxivLens/actions/jobs/141950196077/logs
+SUMMARY: 'Full stack' job 141950196077 @ 61525ca, step 'AC4: make test-full' (log lines 3846-3858, timestamps stripped):
+FAILED tests/test_evals_data.py::test_rrf_pool_sql_mirrors_search_go - AssertionError: assert 'WITH vector_....id LIMIT $5;' == 'WITH vector_....id LIMIT $5;'
+1 failed, 520 passed, 2 skipped, 3 deselected, 5 warnings in 95.88s (0:01:35)
+make: *** [Makefile:67: test-full] Error 1
+##[error]Process completed with exit code 2.
+
+Step conclusions (gh api .../actions/jobs/141950196077 --jq '.steps[]'):
+Migrate: success
+AC3: crawl 2 papers (before the downloader starts): success
+Start Go downloader and query service on the host: success
+AC3: wait until both crawled papers are embedded: success
+Seed the M3/M4 fixture (on-demand ingest of 2608.20331): success
+AC4: make test-full: failure
+Known failure F1 (CPU rerank latency, tracked): success
+ING-6: crawl-loop: skipped
+B-PIPE: dlq replay resumes and refuses a concurrent run: skipped
+Collect service logs: success
+arXiv replay stats: success
+Diagnostics: success
+Upload logs: success
+

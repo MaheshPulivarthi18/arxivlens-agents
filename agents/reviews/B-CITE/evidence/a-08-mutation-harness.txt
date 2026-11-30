@@ -1,0 +1,64 @@
+$ bash -c cd /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-cite-a && for f in tools/mutants.py ../shim.sql; do echo "===== $f"; cat $f; done; echo '===== schema.sql = shim.sql + migrations 000001 (CREATE EXTENSION dropped, halfvec(768)->halfvec) + 000003..000005; 000002 (HNSW index) skipped'; sha256sum schema.sql
+===== tools/mutants.py
+#!/usr/bin/env python3
+"""QA B-CITE(a) mutants on internal/query/search.go in a scratch copy (never pushed).
+Each mutant: one exact-string replacement (must match once). Runs the unit suite (go test ./internal/query/)
+and the integration test (TestSearchProvenancePaperMetadata + TestSearchProvenance on local PG16 + pgvector shim)
+separately. Build/vet failure = INVALID, never KILLED."""
+import os, subprocess, sys
+tree, dburl = sys.argv[1], sys.argv[2]
+f = os.path.join(tree, "internal/query/search.go")
+orig = open(f).read()
+M = [
+ ("M1 drop array_remove (NULL element scanned)", "array_remove(p.authors, NULL) AS authors", "p.authors AS authors"),
+ ("M2 year in session zone, not UTC", "EXTRACT(YEAR FROM p.published_at AT TIME ZONE 'UTC')::int", "EXTRACT(YEAR FROM p.published_at)::int"),
+ ("M3 authors sorted, not arXiv order", "array_remove(p.authors, NULL) AS authors", "ARRAY(SELECT a FROM unnest(p.authors) a WHERE a IS NOT NULL ORDER BY a) AS authors"),
+ ("M4 year < 1991 -> <= 1991", "*year < firstArxivYear", "*year <= firstArxivYear"),
+ ("M5 firstArxivYear 1991 -> 1", "const firstArxivYear = 1991", "const firstArxivYear = 1"),
+ ("M6 empty authors kept as []", "\tif len(authors) == 0 {\n\t\tauthors = nil\n\t}\n", ""),
+ ("M7 no omitempty on authors", '`json:"authors,omitempty"`', '`json:"authors"`'),
+ ("M8 no omitempty on published_year", '`json:"published_year,omitempty"`', '`json:"published_year"`'),
+ ("M9 mapping not applied after scan", "\t\th.Authors, h.PublishedYear = paperMetadata(h.Authors, year)\n", "\t\t_ = year\n"),
+ ("M10 year passed through unfiltered", "\tif year == nil || *year < firstArxivYear {\n\t\treturn authors, 0\n\t}\n", "\tif year == nil {\n\t\treturn authors, 0\n\t}\n"),
+ ("M11 scan order authors<->year", "&h.Authors, &year,", "&year, &h.Authors,"),
+ ("M12 ranking: ORDER BY rrf_score ASC", "ORDER BY rrf_score DESC", "ORDER BY rrf_score ASC"),
+ ("M13 ranking: drop keyword arm from rrf", "COALESCE(1.0/(60 + v.rank), 0) + COALESCE(1.0/(60 + k.rank), 0) AS rrf_score", "COALESCE(1.0/(60 + v.rank), 0) AS rrf_score"),
+ ("M14 year from updated_at not published_at", "p.published_at AT TIME ZONE", "p.updated_at AT TIME ZONE"),
+]
+env = dict(os.environ, PATH="/usr/local/go1.25.1/bin:" + os.environ["PATH"], GOFLAGS="-mod=mod", GOPROXY="off", GOTOOLCHAIN="local")
+def run(args, extra={}):
+    r = subprocess.run(args, cwd=tree, env=dict(env, **extra), capture_output=True, text=True, timeout=300)
+    return r.returncode, r.stdout + r.stderr
+def fails(out):
+    return sorted({l.split()[2] for l in out.splitlines() if l.strip().startswith("--- FAIL:") and "/" not in l.split()[2]})
+print(f"{'mutant':48} {'unit suite':28} {'integration (PG16+shim)':30}")
+rows=[]
+for name, a, b in [("M0 control (unmutated head)", "", "")] + M:
+    src = orig
+    if a:
+        if orig.count(a) != 1: print(f"{name:48} BAD-PATTERN count={orig.count(a)}"); continue
+        src = orig.replace(a, b)
+    open(f, "w").write(src)
+    try:
+        rc, out = run(["go", "vet", "./internal/query/"])
+        if rc: print(f"{name:48} INVALID (vet/build): {out.strip().splitlines()[-1][:60]}"); continue
+        rc_u, out_u = run(["go", "test", "-count=1", "./internal/query/", "-v"])
+        rc_i, out_i = run(["go", "test", "-count=1", "-tags", "integration", "./internal/query/", "-v", "-run", "^(TestSearchProvenancePaperMetadata|TestSearchProvenance)$"], {"DATABASE_URL": dburl})
+        u = "pass" if rc_u == 0 else "FAIL " + ",".join(fails(out_u)) or "FAIL(panic/build)"
+        i = "pass" if rc_i == 0 else "FAIL " + ",".join(fails(out_i)) or "FAIL(panic)"
+        if rc_u and not fails(out_u): u = "FAIL(panic) " + next((l for l in out_u.splitlines() if "panic:" in l), "")[:40]
+        if rc_i and not fails(out_i): i = "FAIL(panic) " + next((l for l in out_i.splitlines() if "panic:" in l), "")[:40]
+        verdict = "control" if not a else ("KILLED" if rc_u or rc_i else "SURVIVED")
+        print(f"{name:48} {verdict:9} unit: {u}\n{'':58} integ: {i}", flush=True)
+    finally:
+        open(f, "w").write(orig)
+===== ../shim.sql
+CREATE DOMAIN halfvec AS text;
+CREATE FUNCTION shim_cosdist(text, text) RETURNS float8 LANGUAGE sql IMMUTABLE AS $$
+  SELECT 1 - sum(a*b) / (sqrt(sum(a*a)) * sqrt(sum(b*b)))
+  FROM unnest(translate($1,'[]','{}')::float8[], translate($2,'[]','{}')::float8[]) AS t(a, b) $$;
+CREATE OPERATOR <=> (LEFTARG = text, RIGHTARG = text, FUNCTION = shim_cosdist);
+===== schema.sql = shim.sql + migrations 000001 (CREATE EXTENSION dropped, halfvec(768)->halfvec) + 000003..000005; 000002 (HNSW index) skipped
+41d5d71b1c29c72ee40099a13230e405bc2d696316b9df811d12c5a84ba750bc  schema.sql
+
+[exit code 0]

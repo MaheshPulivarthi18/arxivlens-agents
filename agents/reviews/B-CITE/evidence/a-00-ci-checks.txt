@@ -1,0 +1,19 @@
+$ bash -c gh api repos/MaheshPulivarthi18/ArxivLens/commits/61525ca319ac810bf3ea241c81016bd13cbf98e7/check-runs --jq '.check_runs[] | "\(.name): \(.status) \(.conclusion) (job \(.id))"'; echo; echo 'Ownership job 141950196610 log:'; gh api repos/MaheshPulivarthi18/ArxivLens/actions/jobs/141950196610/logs | grep 'Ownership OK' | cut -c30-; echo; echo 'Same checks on main c842611:'; gh api repos/MaheshPulivarthi18/ArxivLens/commits/c84261187113c2e0302b1d6616a6649e0738c2fc/check-runs --jq '.check_runs[] | "\(.name): \(.conclusion)"'
+DB (migrate twice, HNSW plan + recall): completed success (job 141950211480)
+Python M0 unit tests: completed failure (job 141950196780)
+Go (vet, gofmt, test, build): completed success (job 141950196669)
+Agent ownership check: completed success (job 141950196610)
+Full stack (compose + make test-full): completed failure (job 141950196077)
+Frontend (lint, test, build): completed success (job 141950195930)
+
+Ownership job 141950196610 log:
+Ownership OK for role=backend (268 changed lines)
+
+Same checks on main c842611:
+Agent ownership check: skipped
+Go (vet, gofmt, test, build): success
+Frontend (lint, test, build): success
+DB (migrate twice, HNSW plan + recall): success
+Python M0 unit tests: success
+
+[exit code 0]

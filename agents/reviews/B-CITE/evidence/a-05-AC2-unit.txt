@@ -1,0 +1,37 @@
+$ bash -c export PATH=/usr/local/go1.25.1/bin:$PATH GOFLAGS=-mod=mod GOPROXY=off GOTOOLCHAIN=local; cd /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-cite-a/head && go test -count=1 ./internal/query/ -run 'TestSearchHitPaperMetadataJSON|TestPaperMetadata|TestSearchSQL' -v 2>&1 | grep -E '^(\s*--- |PASS|FAIL|ok)'; go vet ./... && echo 'go vet ./... OK'; echo "gofmt -l: [$(gofmt -l internal cmd shared)]"; go test -count=1 ./... 2>&1
+--- PASS: TestSearchSQLColumnsMatchScan (0.00s)
+--- PASS: TestSearchSQLOuterSelectOnly (0.00s)
+--- PASS: TestSearchHitPaperMetadataJSON (0.00s)
+    --- PASS: TestSearchHitPaperMetadataJSON/unknown:_both_omitted (0.00s)
+    --- PASS: TestSearchHitPaperMetadataJSON/empty_authors_omitted (0.00s)
+    --- PASS: TestSearchHitPaperMetadataJSON/known:_both_present,_author_order_kept (0.00s)
+    --- PASS: TestSearchHitPaperMetadataJSON/authors_without_year (0.00s)
+    --- PASS: TestSearchHitPaperMetadataJSON/year_without_authors (0.00s)
+--- PASS: TestPaperMetadata (0.00s)
+    --- PASS: TestPaperMetadata/NULL_both (0.00s)
+    --- PASS: TestPaperMetadata/empty_array (0.00s)
+    --- PASS: TestPaperMetadata/known (0.00s)
+    --- PASS: TestPaperMetadata/zero_time_year_1 (0.00s)
+    --- PASS: TestPaperMetadata/1990_before_arXiv (0.00s)
+    --- PASS: TestPaperMetadata/1991_first_arXiv_year (0.00s)
+    --- PASS: TestPaperMetadata/negative_year (0.00s)
+PASS
+ok  	arxivlens/internal/query	0.013s
+go vet ./... OK
+gofmt -l: []
+ok  	arxivlens/cmd/arxivlens	0.019s
+ok  	arxivlens/internal/arxiv	2.198s
+ok  	arxivlens/internal/config	0.003s
+ok  	arxivlens/internal/crawler	0.350s
+ok  	arxivlens/internal/db	0.012s
+ok  	arxivlens/internal/dlq	0.278s
+ok  	arxivlens/internal/downloader	0.111s
+ok  	arxivlens/internal/kafka	0.057s
+ok  	arxivlens/internal/llm	0.870s
+ok  	arxivlens/internal/llm/llmtest	0.106s
+ok  	arxivlens/internal/query	0.349s
+?   	arxivlens/internal/storage	[no test files]
+?   	arxivlens/internal/telemetry	[no test files]
+?   	arxivlens/shared/events	[no test files]
+
+[exit code 0]
