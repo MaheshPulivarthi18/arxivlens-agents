@@ -100,3 +100,15 @@ cd frontend && npx vitest run src/lib/bibtex.test.js               # c (CI: Fron
   oxlint reports 0 warnings, the same as main. npm was not run locally (`ENOTFOUND registry.npmjs.org`). Extra beyond
   the ACs: a name containing the word "and" is braced so BibTeX doesn't split it. README unchanged (it doesn't mention
   the export). Parts a and b are not started.
+- 2026-11-30 (backend-engineer): part a built on `agent/backend/B-CITE` @ `61525ca` (from `c842611`), not pushed yet.
+  +261/−7 in `search.go`, `search_test.go`, `search_provenance_test.go`, new `search_metadata_integration_test.go`,
+  README API rows (DLQ section untouched). `git diff origin/main -- migrations/ shared/ rag.go rag_test.go server.go`
+  is empty; ownership check OK (268 lines). Two deliberate details beyond the spec text: `array_remove(p.authors, NULL)`
+  (a hand-inserted NULL element would otherwise fail the pgx scan of every search that hits that paper), and the
+  mapping lives in a small `paperMetadata` helper + `firstArxivYear` const in `search.go` (so it's table-testable).
+  `TestSearchSQLColumnsMatchScan`/`TestSearchSQLOuterSelectOnly` had to learn the new column line (golden SQL copy
+  unchanged; with main's versions they fail on the head code, so the edit is required); ranking/rerank tests are
+  unmodified. Locally (Go 1.25.1 at `/usr/local/go1.25.1`, modules from pinned GitHub clones via `replace` in a scratch
+  copy, never committed): build, vet, gofmt, `go test ./...` all green; integration tests ran on a local PG16 with a
+  pgvector shim (halfvec as a text domain, `<=>` as a SQL cosine function, no HNSW index): `TestSearchProvenance` and
+  `TestSearchProvenancePaperMetadata` PASS. 9/9 local mutants killed. CI `db.yml` (real pgvector) is the source of truth.
