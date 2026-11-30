@@ -1,0 +1,30 @@
+$ bash -c git log -1 --format='head %H'; echo "merge-base $(git merge-base origin/main HEAD) = origin/main $(git rev-parse origin/main)"; git log -1 --format='origin/main: %h %s' origin/main; git log --format='%h %cI %s' origin/main..HEAD; echo; git diff --stat origin/main...HEAD | cat; echo; echo '--- git diff origin/main...HEAD -- shared/ migrations/00000[1-5]* (must be empty):'; git diff origin/main...HEAD -- shared/ 'migrations/000001*' 'migrations/000002*' 'migrations/000003*' 'migrations/000004*' 'migrations/000005*' | wc -l; echo '--- open PRs and their files touching README.md:'; for n in $(gh api 'repos/MaheshPulivarthi18/ArxivLens/pulls?state=open' --jq '.[].number'); do echo "#$n: $(gh api repos/MaheshPulivarthi18/ArxivLens/pulls/$n/files --jq '[.[].filename]|join(" ")')"; done
+head 2554d83d0109c077a3426126fb8b7b76bf507415
+merge-base c84261187113c2e0302b1d6616a6649e0738c2fc = origin/main c84261187113c2e0302b1d6616a6649e0738c2fc
+origin/main: c842611 B-ASK: /v1/ask refuses with evidence when the relevance check is down (ADR-0011); "Appendices" is auxiliary (#136)
+2554d83 2026-11-30T20:31:59+05:30 B-DLQ2: README DLQ replay covers parking, dlq parked and dlq unpark
+bf85336 2026-11-30T20:31:58+05:30 B-DLQ2: stack proof that a corrupt paper is parked (AC7)
+2078af7 2026-11-30T20:31:58+05:30 B-DLQ2: dlq replay parks events that keep failing; dlq parked and dlq unpark
+6f0d0f4 2026-11-30T20:31:58+05:30 B-DLQ2: migration 000006 adds dlq_replay_parked and the per-event replay-log index
+
+ .github/workflows/db.yml                     |  22 ++-
+ README.md                                    |  25 ++-
+ cmd/arxivlens/dlq_test.go                    | 213 ++++++++++++++++++++++-
+ cmd/arxivlens/main.go                        |  81 ++++++++-
+ internal/db/db_test.go                       |   2 +-
+ internal/dlq/manager.go                      | 174 +++++++++++++++++--
+ internal/dlq/manager_test.go                 | 250 ++++++++++++++++++++++++++-
+ internal/dlq/store.go                        |  82 ++++++++-
+ internal/dlq/store_integration_test.go       | 140 ++++++++++++++-
+ migrations/000006_dlq_replay_parked.down.sql |   2 +
+ migrations/000006_dlq_replay_parked.up.sql   |  23 +++
+ tests/test_m4_chaos.py                       |  95 ++++++++++
+ 12 files changed, 1062 insertions(+), 47 deletions(-)
+
+--- git diff origin/main...HEAD -- shared/ migrations/00000[1-5]* (must be empty):
+0
+--- open PRs and their files touching README.md:
+#139: README.md internal/query/search.go internal/query/search_metadata_integration_test.go internal/query/search_provenance_test.go internal/query/search_test.go
+#138: .github/workflows/db.yml README.md cmd/arxivlens/dlq_test.go cmd/arxivlens/main.go internal/db/db_test.go internal/dlq/manager.go internal/dlq/manager_test.go internal/dlq/store.go internal/dlq/store_integration_test.go migrations/000006_dlq_replay_parked.down.sql migrations/000006_dlq_replay_parked.up.sql tests/test_m4_chaos.py
+
+[exit code 0]

@@ -1,0 +1,11 @@
+$ bash -c gh api repos/MaheshPulivarthi18/ArxivLens/commits/2554d83d0109c077a3426126fb8b7b76bf507415/check-runs --jq '.check_runs[] | "\(.name) | \(.status) | \(.conclusion) | job \(.id) | \(.completed_at)"'; gh api repos/MaheshPulivarthi18/ArxivLens/pulls/138 --jq '"PR #\(.number) head=\(.head.sha) draft=\(.draft) merged=\(.merged) +\(.additions)/-\(.deletions) files=\(.changed_files)"'
+Agent ownership check | completed | success | job 141950166237 | 2026-11-30T15:14:13Z
+Frontend (lint, test, build) | completed | success | job 141950166024 | 2026-11-30T15:14:33Z
+Go (vet, gofmt, test, build) | completed | success | job 141950165999 | 2026-11-30T15:15:07Z
+Python M0 unit tests | completed | success | job 141950165540 | 2026-11-30T15:15:41Z
+DB (migrate twice, HNSW plan + recall) | completed | success | job 141950165374 | 2026-11-30T15:16:33Z
+Full stack (compose + make test-full) | completed | success | job 141950165318 | 2026-11-30T15:23:20Z
+Pinned digests resolve | completed | success | job 141950164927 | 2026-11-30T15:14:12Z
+PR #138 head=2554d83d0109c077a3426126fb8b7b76bf507415 draft=true merged=false +1062/-47 files=12
+
+[exit code 0]

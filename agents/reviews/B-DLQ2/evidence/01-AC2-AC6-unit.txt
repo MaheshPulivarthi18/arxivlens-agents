@@ -1,0 +1,51 @@
+$ bash -c echo '# provenance: scratch copy vs worktree (only go.mod differs: replace lines to pinned GitHub clones)'; diff -rq --exclude=.git --exclude=frontend /root/wt/qa-app-B-DLQ2 /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head; echo; cd /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head && export PATH=/usr/local/go1.25.1/bin:$PATH GOFLAGS=-mod=mod GOPROXY=off GOTOOLCHAIN=local; go vet ./... && echo 'go vet: ok'; echo "gofmt -l: [$(gofmt -l cmd internal shared)]"; go test -count=1 -v ./internal/dlq/ ./cmd/arxivlens/ -run 'Park|Unpark' 2>&1 | grep -E -- '^(--- |    --- |ok|FAIL)'; go test -count=1 ./... 2>&1 | tail -15
+# provenance: scratch copy vs worktree (only go.mod differs: replace lines to pinned GitHub clones)
+Files /root/wt/qa-app-B-DLQ2/go.mod and /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/go.mod differ
+
+go vet: ok
+gofmt -l: []
+--- PASS: TestReplayParking (0.00s)
+    --- PASS: TestReplayParking/3_prior_rows_parks (0.00s)
+    --- PASS: TestReplayParking/2_prior_rows_publishes (0.00s)
+    --- PASS: TestReplayParking/3_rows_before_last_unpark_publishes (0.00s)
+    --- PASS: TestReplayParking/MaxReplays_0_never_parks (0.00s)
+    --- PASS: TestReplayParking/latest_error_type_recorded (0.00s)
+--- PASS: TestReplayParkCheckpoint (0.00s)
+    --- PASS: TestReplayParkCheckpoint/parked_mid-partition_does_not_pin;_next_run_publishes_0_for_it (0.00s)
+    --- PASS: TestReplayParkCheckpoint/filter-skipped_before_parked_still_pins (0.00s)
+    --- PASS: TestReplayParkCheckpoint/limit_1_with_parked_first_publishes_1 (0.00s)
+--- PASS: TestReplayParkAtomic (0.00s)
+--- PASS: TestReplayParkDryRun (0.00s)
+    --- PASS: TestReplayParkDryRun/tally_row (0.00s)
+--- PASS: TestReplayParkCountErrorStops (0.00s)
+--- PASS: TestUnparkExpiredAndCancel (0.00s)
+ok  	arxivlens/internal/dlq	0.012s
+--- PASS: TestDLQParkedCLI (0.00s)
+--- PASS: TestDLQUnparkCLI (0.00s)
+    --- PASS: TestDLQUnparkCLI/publishes_newest_copy_once_+_log_row (0.00s)
+    --- PASS: TestDLQUnparkCLI/second_unpark_exits_1 (0.00s)
+    --- PASS: TestDLQUnparkCLI/unknown_event_id_exact_message (0.00s)
+    --- PASS: TestDLQUnparkCLI/lock_held (0.00s)
+    --- PASS: TestDLQUnparkCLI/publish_fails_→_still_parked,_no_log_row,_exit_1 (0.00s)
+    --- PASS: TestDLQUnparkCLI/parked_copy_decodes_to_another_event_id (0.00s)
+    --- PASS: TestDLQUnparkCLI/dry_run_takes_no_lock_and_writes_nothing (0.00s)
+--- PASS: TestDLQParkRoundTrip (0.00s)
+    --- PASS: TestDLQParkRoundTrip/01JDLQ2PARK00000000000000 (0.00s)
+    --- PASS: TestDLQParkRoundTrip/it's_E_1 (0.00s)
+ok  	arxivlens/cmd/arxivlens	0.019s
+ok  	arxivlens/cmd/arxivlens	0.022s
+ok  	arxivlens/internal/arxiv	2.193s
+ok  	arxivlens/internal/config	0.004s
+ok  	arxivlens/internal/crawler	0.345s
+ok  	arxivlens/internal/db	0.038s
+ok  	arxivlens/internal/dlq	0.277s
+ok  	arxivlens/internal/downloader	0.114s
+ok  	arxivlens/internal/kafka	0.054s
+ok  	arxivlens/internal/llm	0.809s
+ok  	arxivlens/internal/llm/llmtest	0.106s
+ok  	arxivlens/internal/query	0.347s
+?   	arxivlens/internal/storage	[no test files]
+?   	arxivlens/internal/telemetry	[no test files]
+?   	arxivlens/shared/events	[no test files]
+
+[exit code 0]

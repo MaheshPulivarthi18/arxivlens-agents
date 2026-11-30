@@ -1,0 +1,20 @@
+$ bash -c P='/usr/lib/postgresql/16/bin/psql -h /tmp/qdlq2.c917 -p 55437 -U postgres -v ON_ERROR_STOP=1'; $P -At -c 'select version()'; $P -c 'drop database if exists qamig' -c 'create database qamig' >/dev/null; M=/root/wt/qa-app-B-DLQ2/migrations; objs() { $P -d qamig -At -c "SELECT (SELECT count(*) FROM information_schema.tables WHERE table_name = 'dlq_replay_parked') + (SELECT count(*) FROM pg_indexes WHERE indexname IN ('dlq_replay_parked_event_idx', 'dlq_replay_log_event_idx'))"; }; $P -d qamig -q < $M/000004_dlq_replay.up.sql; for i in 1 2; do $P -d qamig -q < $M/000006_dlq_replay_parked.up.sql 2>/dev/null; echo "000006 up run $i: objects=$(objs)"; done; $P -d qamig -q < $M/000006_dlq_replay_parked.down.sql; echo "after down: objects=$(objs); dlq_replay_log tables=$($P -d qamig -At -c "select count(*) from information_schema.tables where table_name in ('dlq_replay_log','dlq_replay_checkpoints')")"; $P -d qamig -q < $M/000006_dlq_replay_parked.up.sql; echo "up again: objects=$(objs)"; $P -d qamig -At -c "select conname, pg_get_constraintdef(oid) from pg_constraint where conrelid='dlq_replay_log'::regclass and contype='c'"; echo; cd /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head && export PATH=/usr/local/go1.25.1/bin:$PATH GOFLAGS=-mod=mod GOPROXY=off GOTOOLCHAIN=local DATABASE_URL='postgres://postgres@/qa?host=/tmp/qdlq2.c917&port=55437'; go vet -tags integration ./internal/dlq/ && go test -tags integration -race -count=1 -v ./internal/dlq/ -run '_Integration' 2>&1 | grep -E -- '^(--- |ok|FAIL)'; echo '(SKIPs need a Kafka broker; CI runs them, see 02)'
+PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit
+000006 up run 1: objects=3
+000006 up run 2: objects=3
+after down: objects=0; dlq_replay_log tables=2
+up again: objects=3
+dlq_replay_log_outcome_check|CHECK ((outcome = ANY (ARRAY['replayed'::text, 'unreplayable'::text])))
+
+--- SKIP: TestReadStopsAtSnapshot_Integration (0.00s)
+--- PASS: TestPGStore_Integration (0.03s)
+--- PASS: TestParkedStore_Integration (0.01s)
+--- PASS: TestReplayCountUnpark_Integration (0.04s)
+--- PASS: TestMarkParkedAtomic_Integration (0.01s)
+--- PASS: TestAdvisoryLock_Integration (0.03s)
+--- SKIP: TestReplayResumes_Integration (0.00s)
+ok  	arxivlens/internal/dlq	1.142s
+(SKIPs need a Kafka broker; CI runs them, see 02)
+NOTICE:  database "qamig" does not exist, skipping
+
+[exit code 0]

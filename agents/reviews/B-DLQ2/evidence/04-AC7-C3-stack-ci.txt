@@ -1,0 +1,63 @@
+$ bash -c gh api repos/MaheshPulivarthi18/ArxivLens/actions/jobs/141950165318 --jq '"job \(.id) \(.name): head_sha=\(.head_sha) conclusion=\(.conclusion)", (.steps[] | select(.name|test("AC4: make test-full|B-PIPE")) | "step \(.name): \(.conclusion) \(.started_at) -> \(.completed_at)")'; L=/tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/stack-job.log; grep -E 'HEAD is now at' $L | cut -c30-; echo '--- AC7 test PASSED line + pytest summary (C3: the whole suite, this test included, took the time below; step timeout-minutes: 20)'; grep -E 'PASSED tests/test_m4_chaos.py::test_replay_parks_poison_record|[0-9]+ passed, .* in [0-9.]+s' $L | cut -c30- | head -2; echo '--- the test own -rA output (Captured stdout call)'; sed -n '/_ test_replay_parks_poison_record _/,/^.\{29\}[0-9]* parked$/p' $L | cut -c30-; echo '--- next step: B-PIPE dlq replay after the restore (checkpoints back to the snapshot, published=1 per run)'; sed -n '/^.\{29\}== dlq replay --dry-run/,/^.\{29\}AC10:/p' $L | cut -c30- | grep -E '^(== |=== DLQ replay|6/|run [12]:|replay summary|AC10)'
+job 141950165318 Full stack (compose + make test-full): head_sha=2554d83d0109c077a3426126fb8b7b76bf507415 conclusion=success
+step AC4: make test-full: success 2026-11-30T15:21:43Z -> 2026-11-30T15:22:42Z
+step B-PIPE: dlq replay resumes and refuses a concurrent run: success 2026-11-30T15:23:05Z -> 2026-11-30T15:23:10Z
+HEAD is now at ded0203 Merge 2554d83d0109c077a3426126fb8b7b76bf507415 into c84261187113c2e0302b1d6616a6649e0738c2fc
+--- AC7 test PASSED line + pytest summary (C3: the whole suite, this test included, took the time below; step timeout-minutes: 20)
+PASSED tests/test_m4_chaos.py::test_replay_parks_poison_record
+522 passed, 2 skipped, 3 deselected, 5 warnings in 57.76s
+--- the test own -rA output (Captured stdout call)
+_______________________ test_replay_parks_poison_record ________________________
+----------------------------- Captured stdout call -----------------------------
+replay state snapshot (rows per table): {'dlq_replay_checkpoints': 0, 'dlq_replay_log': 0, 'dlq_replay_parked': 0}
+DLQ copies of 01M8PGSYGHNVJ38G9FESNBPA79: ['6/1'] (0.6 s)
+$ arxivlens dlq replay --topic papers.downloaded.dlq --max-replays 1 --limit 100000  (exit 0)
+=== DLQ replay: papers.downloaded.dlq (checkpoints at start: 0=0 1=0 2=0 3=0 4=0 5=0 6=0 7=0 8=0 9=0 10=0 11=0; high watermarks at start: 0=0 1=0 2=0 3=0 4=0 5=0 6=2 7=1 8=0 9=0 10=0 11=0) ===
+6/0  replayed -> papers.downloaded  event_id=01M8PGSXRN9VN8067JR4HN9K5B
+6/1  replayed -> papers.downloaded  event_id=01M8PGSYGHNVJ38G9FESNBPA79
+7/0  unreplayable (resolved without publishing): original_value is an empty object
+replay summary: published=2 unreplayable=1 parked=0 dry_run=false
+
+DLQ copies of 01M8PGSYGHNVJ38G9FESNBPA79: ['6/1', '6/3'] (1.2 s)
+$ arxivlens dlq replay --topic papers.downloaded.dlq --max-replays 1 --limit 100000  (exit 0)
+=== DLQ replay: papers.downloaded.dlq (checkpoints at start: 0=0 1=0 2=0 3=0 4=0 5=0 6=2 7=1 8=0 9=0 10=0 11=0; high watermarks at start: 0=0 1=0 2=0 3=0 4=0 5=0 6=4 7=1 8=0 9=0 10=0 11=0) ===
+6/2  PARKED  01M8PGSXRN9VN8067JR4HN9K5B  (replayed 1 times; unpark: arxivlens dlq unpark --topic papers.downloaded.dlq --event-id 01M8PGSXRN9VN8067JR4HN9K5B)
+6/3  PARKED  01M8PGSYGHNVJ38G9FESNBPA79  (replayed 1 times; unpark: arxivlens dlq unpark --topic papers.downloaded.dlq --event-id 01M8PGSYGHNVJ38G9FESNBPA79)
+replay summary: published=0 unreplayable=0 parked=2 dry_run=false
+
+$ arxivlens dlq replay --topic papers.downloaded.dlq --max-replays 1 --limit 100000  (exit 0)
+=== DLQ replay: papers.downloaded.dlq (checkpoints at start: 0=0 1=0 2=0 3=0 4=0 5=0 6=4 7=1 8=0 9=0 10=0 11=0; high watermarks at start: 0=0 1=0 2=0 3=0 4=0 5=0 6=4 7=1 8=0 9=0 10=0 11=0) ===
+replay summary: published=0 unreplayable=0 parked=0 dry_run=false
+
+$ arxivlens dlq parked --topic papers.downloaded.dlq  (exit 0)
+6/3  01M8PGSYGHNVJ38G9FESNBPA79  9999.00001  FileDataError  replays=1  2026-11-30T15:22:36Z
+6/2  01M8PGSXRN9VN8067JR4HN9K5B  9999.00001  FileDataError  replays=1  2026-11-30T15:22:36Z
+2 parked
+--- next step: B-PIPE dlq replay after the restore (checkpoints back to the snapshot, published=1 per run)
+== dlq replay --dry-run
+=== DLQ replay: papers.downloaded.dlq (checkpoints at start: 0=0 1=0 2=0 3=0 4=0 5=0 6=0 7=0 8=0 9=0 10=0 11=0; high watermarks at start: 0=0 1=0 2=0 3=0 4=0 5=0 6=4 7=1 8=0 9=0 10=0 11=0) ===
+6/0  would replay -> papers.downloaded  event_id=01M8PGSXRN9VN8067JR4HN9K5B
+replay summary: published=1 unreplayable=0 parked=0 dry_run=true
+=== DLQ replay: papers.downloaded.dlq (checkpoints at start: 0=0 1=0 2=0 3=0 4=0 5=0 6=0 7=0 8=0 9=0 10=0 11=0; high watermarks at start: 0=0 1=0 2=0 3=0 4=0 5=0 6=4 7=1 8=0 9=0 10=0 11=0) ===
+6/0  replayed -> papers.downloaded  event_id=01M8PGSXRN9VN8067JR4HN9K5B
+replay summary: published=1 unreplayable=0 parked=0 dry_run=false
+run 1: kafka-get-offsets papers.downloaded (sum of end offsets) 6 -> 7; replay summary published=1
+=== DLQ replay: papers.downloaded.dlq (checkpoints at start: 0=0 1=0 2=0 3=0 4=0 5=0 6=1 7=0 8=0 9=0 10=0 11=0; high watermarks at start: 0=0 1=0 2=0 3=0 4=0 5=0 6=5 7=1 8=0 9=0 10=0 11=0) ===
+6/1  replayed -> papers.downloaded  event_id=01M8PGSYGHNVJ38G9FESNBPA79
+replay summary: published=1 unreplayable=0 parked=0 dry_run=false
+run 2: kafka-get-offsets papers.downloaded (sum of end offsets) 7 -> 8; replay summary published=1
+== dlq list --all (after)
+6/0  key=9999.00001  error=FileDataError  failed_at=2026-11-30T15:22:34.753606+00:00  -> papers.downloaded
+6/1  key=9999.00001  error=FileDataError  failed_at=2026-11-30T15:22:35.576115+00:00  -> papers.downloaded
+6/2  key=9999.00001  error=FileDataError  failed_at=2026-11-30T15:22:36.206963+00:00  -> papers.downloaded
+6/3  key=9999.00001  error=FileDataError  failed_at=2026-11-30T15:22:36.816429+00:00  -> papers.downloaded
+6/4  key=9999.00001  error=FileDataError  failed_at=2026-11-30T15:23:07.206571+00:00  -> papers.downloaded
+6/5  key=9999.00001  error=FileDataError  failed_at=2026-11-30T15:23:09.653749+00:00  -> papers.downloaded
+== concurrent replay A (started first; exit 0)
+=== DLQ replay: papers.downloaded.dlq (checkpoints at start: 0=0 1=0 2=0 3=0 4=0 5=0 6=2 7=0 8=0 9=0 10=0 11=0; high watermarks at start: 0=0 1=0 2=0 3=0 4=0 5=0 6=6 7=1 8=0 9=0 10=0 11=0) ===
+6/2  replayed -> papers.downloaded  event_id=01M8PGSXRN9VN8067JR4HN9K5B
+replay summary: published=1 unreplayable=0 parked=0 dry_run=false
+== concurrent replay B (started while A held the lock: 1; exit 1)
+AC10: exactly one of two concurrent replays exited 1 with the lock message
+
+[exit code 0]

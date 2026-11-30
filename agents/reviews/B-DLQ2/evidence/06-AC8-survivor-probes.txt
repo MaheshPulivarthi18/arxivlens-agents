@@ -1,0 +1,46 @@
+$ bash -c for m in head X2 X3 X13; do echo "##### $m"; bash /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/probe/run.sh $m; done; echo; echo '##### suggested fix check (X13): fakeStore.MarkUnparked returns ctx.Err() like MarkResolved'; bash /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/probe/fixcheck.sh
+##### head
+    qa_probe_integration_test.go:34: PROBE count(E): before=3 after F's unpark=3 after E's unpark in it.dlq.qaprobe.1796052306867657051.other=3 (want 3 3 3)
+--- PASS: TestQAProbeCountIdentity_Integration (0.05s)
+    qa_probe_integration_test.go:54: PROBE unpark with cancel after ack: err=<nil> publishes=1 still-parked=0 count=1 (want nil 1 0 1)
+--- PASS: TestQAProbeUnparkCancel_Integration (0.02s)
+ok  	arxivlens/internal/dlq	0.073s
+##### X2
+applied X2 count: any event's unpark resets E's count
+    qa_probe_integration_test.go:34: PROBE count(E): before=3 after F's unpark=0 after E's unpark in it.dlq.qaprobe.1796052308337268332.other=0 (want 3 3 3)
+--- FAIL: TestQAProbeCountIdentity_Integration (0.04s)
+    qa_probe_integration_test.go:54: PROBE unpark with cancel after ack: err=<nil> publishes=1 still-parked=0 count=1 (want nil 1 0 1)
+--- PASS: TestQAProbeUnparkCancel_Integration (0.03s)
+FAIL
+FAIL	arxivlens/internal/dlq	0.068s
+FAIL
+##### X3
+applied X3 count: E's unpark in another DLQ topic resets it
+    qa_probe_integration_test.go:34: PROBE count(E): before=3 after F's unpark=3 after E's unpark in it.dlq.qaprobe.1796052309800140612.other=0 (want 3 3 3)
+--- FAIL: TestQAProbeCountIdentity_Integration (0.03s)
+    qa_probe_integration_test.go:54: PROBE unpark with cancel after ack: err=<nil> publishes=1 still-parked=0 count=1 (want nil 1 0 1)
+--- PASS: TestQAProbeUnparkCancel_Integration (0.02s)
+FAIL
+FAIL	arxivlens/internal/dlq	0.066s
+FAIL
+##### X13
+applied X13 unpark commit not WithoutCancel
+    qa_probe_integration_test.go:34: PROBE count(E): before=3 after F's unpark=3 after E's unpark in it.dlq.qaprobe.1796052311185758764.other=3 (want 3 3 3)
+--- PASS: TestQAProbeCountIdentity_Integration (0.04s)
+    qa_probe_integration_test.go:54: PROBE unpark with cancel after ack: err=dlq: unpark E after publishing 0/2 (still parked; a second unpark publishes it again): dlq replay needs a migrated PostgreSQL (DATABASE_URL; run 'arxivlens migrate'): context canceled publishes=1 still-parked=1 count=0 (want nil 1 0 1)
+--- FAIL: TestQAProbeUnparkCancel_Integration (0.02s)
+FAIL
+FAIL	arxivlens/internal/dlq	0.067s
+FAIL
+
+##### suggested fix check (X13): fakeStore.MarkUnparked returns ctx.Err() like MarkResolved
+## head + fake honours ctx:
+ok  	arxivlens/internal/dlq	0.005s
+## X13 + fake honours ctx:
+--- FAIL: TestUnparkExpiredAndCancel (0.00s)
+    manager_test.go:873: cancel after ack: err dlq: unpark E after publishing 0/2 (still parked; a second unpark publishes it again): dlq replay needs a migrated PostgreSQL (DATABASE_URL; run 'arxivlens migrate'): contex
+FAIL
+FAIL	arxivlens/internal/dlq	0.005s
+FAIL
+
+[exit code 0]

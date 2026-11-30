@@ -1,0 +1,51 @@
+$ bash -c cd /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/quote && PATH=/usr/local/go1.25.1/bin:$PATH GOTOOLCHAIN=local go run . && echo && echo '--- probe source (main.go; shellSafe/shellQuote block extracted from cmd/arxivlens/main.go with sed)' && cat go.mod main.go
+true  in="papers.downloaded.dlq" printed=papers.downloaded.dlq shell-got="papers.downloaded.dlq"
+true  in="01JDLQ2PARK00000000000000" printed=01JDLQ2PARK00000000000000 shell-got="01JDLQ2PARK00000000000000"
+true  in="my dlq" printed='my dlq' shell-got="my dlq"
+true  in="it's E 1" printed='it'\''s E 1' shell-got="it's E 1"
+true  in="a'b''c" printed='a'\''b'\'''\''c' shell-got="a'b''c"
+true  in="$(touch /tmp/pwned)" printed='$(touch /tmp/pwned)' shell-got="$(touch /tmp/pwned)"
+true  in="x;rm -rf y" printed='x;rm -rf y' shell-got="x;rm -rf y"
+true  in="back\\slash" printed='back\slash' shell-got="back\\slash"
+true  in="tab\there" printed='tab	here' shell-got="tab\there"
+true  in="new\nline" printed='new
+line' shell-got="new\nline"
+true  in="*glob?" printed='*glob?' shell-got="*glob?"
+true  in="~home" printed='~home' shell-got="~home"
+true  in="-dash" printed=-dash shell-got="-dash"
+true  in="" printed='' shell-got=""
+true  in="é unicode" printed='é unicode' shell-got="é unicode"
+true  in="`tick`" printed='`tick`' shell-got="`tick`"
+true  in="!bang" printed='!bang' shell-got="!bang"
+0 mismatches
+
+--- probe source (main.go; shellSafe/shellQuote block extracted from cmd/arxivlens/main.go with sed)
+module quoteprobe
+go 1.24
+package main
+import ("fmt"; "os"; "os/exec"; "regexp"; "strings")
+// shellSafe matches arguments that need no quoting in a POSIX shell (every ULID and topic name).
+var shellSafe = regexp.MustCompile(`^[A-Za-z0-9._:/-]+$`)
+
+// shellQuote prints s so that pasting it into a POSIX shell gives back s: bare when safe, else single-quoted.
+func shellQuote(s string) string {
+	if shellSafe.MatchString(s) {
+		return s
+	}
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+func main() {
+	bad := 0
+	for _, s := range []string{"papers.downloaded.dlq", "01JDLQ2PARK00000000000000", "my dlq", "it's E 1", "a'b''c", "$(touch /tmp/pwned)", "x;rm -rf y", "back\\slash", "tab\there", "new\nline", "*glob?", "~home", "-dash", "", "é unicode", "`tick`", "!bang"} {
+		line := "printf '%s\\n' " + shellQuote(s)
+		out, err := exec.Command("bash", "-c", line).Output()
+		got := strings.TrimSuffix(string(out), "\n")
+		ok := err == nil && got == s
+		if !ok { bad++ }
+		fmt.Printf("%-5v in=%q printed=%s shell-got=%q\n", ok, s, shellQuote(s), got)
+	}
+	fmt.Printf("%d mismatches\n", bad)
+	if bad > 0 { os.Exit(1) }
+}
+
+[exit code 0]

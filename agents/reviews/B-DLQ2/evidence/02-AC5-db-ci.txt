@@ -1,0 +1,28 @@
+$ bash -c gh api repos/MaheshPulivarthi18/ArxivLens/actions/jobs/141950165374 --jq '"job \(.id) \(.name): head_sha=\(.head_sha) conclusion=\(.conclusion)"'; L=/tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/db-job.log; grep -E 'HEAD is now at' $L | cut -c30-; grep -E '000006_dlq_replay_parked.up.sql|^.{29}(column\|dlq_replay_parked\.unparked_at|index\|dlq_replay_(parked_event|log_event)_idx)|Schema identical after run 2|000006 objects after|dlq_replay rows left' $L | cut -c30- ; grep -E -- '--- (PASS|FAIL|SKIP): Test[A-Za-z]+_Integration|^.{29}(ok|FAIL) +arxivlens/internal/dlq' $L | cut -c30-
+job 141950165374 DB (migrate twice, HNSW plan + recall): head_sha=2554d83d0109c077a3426126fb8b7b76bf507415 conclusion=success
+HEAD is now at ded0203 Merge 2554d83d0109c077a3426126fb8b7b76bf507415 into c84261187113c2e0302b1d6616a6649e0738c2fc
+2026/11/30 15:14:48 [Migration] Running migration file: migrations/000006_dlq_replay_parked.up.sql
+column|dlq_replay_parked.unparked_at|timestamp with time zone
+index|dlq_replay_parked_event_idx|CREATE INDEX dlq_replay_parked_event_idx ON public.dlq_replay_parked USING btree (dlq_topic, event_id)
+index|dlq_replay_log_event_idx|CREATE INDEX dlq_replay_log_event_idx ON public.dlq_replay_log USING btree (dlq_topic, event_id)
+[36;1mecho "Schema identical after run 2: $(wc -l < /tmp/run2.txt) objects (extensions, columns, indexes)"[0m
+2026/11/30 15:14:49 [Migration] Running migration file: migrations/000006_dlq_replay_parked.up.sql
+Schema identical after run 2: 107 objects (extensions, columns, indexes)
+column|dlq_replay_parked.unparked_at|timestamp with time zone
+[36;1m$PSQL < migrations/000006_dlq_replay_parked.up.sql # the 000004 step above dropped dlq_replay_log and its index[0m
+[36;1mecho "000006 objects after down: $(objs); dlq_replay_log still there: $($PSQL -At -c "SELECT count(*) FROM information_schema.tables WHERE table_name = 'dlq_replay_log'")"[0m
+[36;1m$PSQL < migrations/000006_dlq_replay_parked.up.sql[0m
+[36;1mecho "000006 objects after up again: $(objs)"; [ "$(objs)" = 3 ] || exit 1[0m
+000006 objects after down: 0; dlq_replay_log still there: 1
+000006 objects after up again: 3
+[36;1mecho "dlq_replay rows left by the tests (dlq_topic LIKE 'it.dlq.%'): $left"[0m
+dlq_replay rows left by the tests (dlq_topic LIKE 'it.dlq.%'): 0
+--- PASS: TestReadStopsAtSnapshot_Integration (3.81s)
+--- PASS: TestPGStore_Integration (0.05s)
+--- PASS: TestParkedStore_Integration (0.03s)
+--- PASS: TestReplayCountUnpark_Integration (0.07s)
+--- PASS: TestMarkParkedAtomic_Integration (0.02s)
+--- PASS: TestAdvisoryLock_Integration (0.06s)
+--- PASS: TestReplayResumes_Integration (4.23s)
+
+[exit code 0]

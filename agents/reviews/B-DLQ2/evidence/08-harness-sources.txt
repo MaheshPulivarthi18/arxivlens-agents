@@ -1,0 +1,338 @@
+$ bash -c cd /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1 && for f in $(find mutants.py probe quote -type f | sort); do echo "===== $f"; cat $f; done; echo '===== mkcopy.sh (replace lines to pinned GitHub clones)'; cat /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mkcopy.sh
+===== mutants.py
+#!/usr/bin/env python3
+"""QA B-DLQ2 r1 mutation harness. Usage: mutants.py <head-copy-dir> <work-dir> [ids...]
+Each mutant is one anchored substitution (must match exactly once) in a fresh copy of the PR head; never pushed.
+Columns: unit = go test ./internal/dlq ./cmd/arxivlens (no Postgres); full = same with -tags integration on local PG16;
+named = only the test the ticket/design names for it. Build failures are INVALID, never KILLED."""
+import os, re, shutil, subprocess, sys
+
+HEAD, WORK = sys.argv[1], sys.argv[2]
+ONLY = set(sys.argv[3:])
+M, S, C = "internal/dlq/manager.go", "internal/dlq/store.go", "cmd/arxivlens/main.go"
+DLQ, CMD = "./internal/dlq/", "./cmd/arxivlens/"
+
+# (id, file, old (literal), new, named-test package, -run pattern, integration needed for named, description)
+MUTANTS = [
+ ("M1", M, "item.Replays >= opt.MaxReplays {", "item.Replays > opt.MaxReplays {", DLQ,
+  "^TestReplayParking$/^3_prior_rows_parks$", False, "threshold >= -> >"),
+ ("M1b", S, "AND l.resolved_at >= coalesce(", "AND l.resolved_at > coalesce(", DLQ,
+  "^TestReplayCountUnpark_Integration$", True, "count SQL >= -> > (unpark row not try 1 of N)"),
+ ("M2", S, """
+		  AND l.resolved_at >= coalesce((SELECT max(p.unparked_at) FROM dlq_replay_parked p
+		                                 WHERE p.dlq_topic = $1 AND p.event_id = $2), '-infinity')`""", "`", DLQ,
+  "^TestReplayCountUnpark_Integration$", True, "count ignores unparked_at"),
+ ("M3", S, """
+		UNION SELECT dlq_offset FROM dlq_replay_parked WHERE dlq_topic = $1 AND partition = $2 AND dlq_offset >= $3`""", "`", DLQ,
+  "^TestParkedStore_Integration$", True, "Resolved without parked offsets"),
+ ("M4", M, """				if opt.ErrorType != "" && !strings.EqualFold(r.Payload.ErrorType, opt.ErrorType) {
+					contiguous = false""", """				if n, _ := m.store.ReplayCount(ctx, topic, env.EventID); opt.ErrorType != "" && !strings.EqualFold(r.Payload.ErrorType, opt.ErrorType) && !(opt.MaxReplays > 0 && n >= opt.MaxReplays) {
+					contiguous = false""", DLQ,
+  "^TestReplayParkCheckpoint$/^filter-skipped_before_parked_still_pins$", False, "park a filter-skipped record"),
+ ("M5", M, "done = opt.Limit > 0 && res.Published >= opt.Limit", "done = opt.Limit > 0 && res.Published+res.Parked >= opt.Limit", DLQ,
+  "^TestReplayParkCheckpoint$/^limit_1_with_parked_first_publishes_1$", False, "parked counts toward --limit"),
+ ("M6", M, "		if stepErr = mark(rs); stepErr != nil {",
+  """		if item.Outcome == OutcomeParked && !opt.DryRun {
+			if stepErr = m.store.MarkResolved(context.WithoutCancel(ctx), rs); stepErr != nil {
+				return false
+			}
+			rs.Outcome = ""
+		}
+		if stepErr = mark(rs); stepErr != nil {""", DLQ,
+  "^TestReplayParkAtomic$", False, "park in two writes (row, then checkpoint)"),
+ ("M6i", S, """			if _, err := tx.Exec(ctx, `
+				INSERT INTO dlq_replay_parked""", """			if _, err := s.pool.Exec(ctx, `
+				INSERT INTO dlq_replay_parked""", DLQ,
+  "^TestMarkParkedAtomic_Integration$", True, "parked INSERT outside the checkpoint tx"),
+ ("M7", M, """	if !dryRun {
+		unlock, ok, holder, err := m.store.TryLock(ctx, topic)""", """	if false && !dryRun {
+		unlock, ok, holder, err := m.store.TryLock(ctx, topic)""", CMD,
+  "^TestDLQUnparkCLI$/^lock_held$", False, "unpark without the lock"),
+ ("M8", M, "newest := rows[0]", "newest := rows[len(rows)-1]", CMD,
+  "^TestDLQUnparkCLI$/^publishes_newest_copy_once", False, "unpark publishes the oldest copy"),
+ ("M9", M, "if opt.MaxReplays > 0 { // park", "if opt.MaxReplays >= 0 { // park", DLQ,
+  "^TestReplayParking$/^MaxReplays_0_never_parks$", False, "MaxReplays 0 parks"),
+ ("M10", M, """	if err := m.pub.Publish(ctx, res.Target, env); err != nil {
+		return res, fmt.Errorf("dlq: publish %d/%d to %s (still parked): %w", newest.Partition, newest.Offset, res.Target, err)
+	}
+	// WithoutCancel: a Ctrl-C right after the ack still records it.
+	if err := m.store.MarkUnparked(context.WithoutCancel(ctx), Resolution{DLQTopic: topic, Partition: newest.Partition,
+		Offset: newest.Offset, Outcome: OutcomeReplayed, TargetTopic: res.Target, EventID: eventID}); err != nil {
+		return res, fmt.Errorf("dlq: unpark %s after publishing %d/%d (still parked; a second unpark publishes it again): %w",
+			eventID, newest.Partition, newest.Offset, storeError(err))
+	}""", """	if err := m.store.MarkUnparked(context.WithoutCancel(ctx), Resolution{DLQTopic: topic, Partition: newest.Partition,
+		Offset: newest.Offset, Outcome: OutcomeReplayed, TargetTopic: res.Target, EventID: eventID}); err != nil {
+		return res, fmt.Errorf("dlq: unpark %s after publishing %d/%d (still parked; a second unpark publishes it again): %w",
+			eventID, newest.Partition, newest.Offset, storeError(err))
+	}
+	if err := m.pub.Publish(ctx, res.Target, env); err != nil {
+		return res, fmt.Errorf("dlq: publish %d/%d to %s (still parked): %w", newest.Partition, newest.Offset, res.Target, err)
+	}""", CMD,
+  "^TestDLQUnparkCLI$/^publish_fails", False, "unpark writes before Publish"),
+ ("M11", M, "if env.EventID != eventID { // identity guard", "if false && env.EventID != eventID { // identity guard", CMD,
+  "^TestDLQUnparkCLI$/^parked_copy_decodes_to_another_event_id$", False, "drop unpark identity guard"),
+ ("M12", M, "			res.tally[item.EventID]++\n", "			_ = res.tally\n", DLQ,
+  "^TestReplayParkDryRun$/^tally_row$", False, "drop the dry-run tally"),
+ ("M13", M, """					if err != nil {
+						stepErr = fmt.Errorf("dlq: count replays""", """					if false && err != nil {
+						stepErr = fmt.Errorf("dlq: count replays""", DLQ,
+  "^TestReplayParkCountErrorStops$", False, "ReplayCount error treated as 0"),
+ # --- QA extras (not in the AC): single conjuncts, second call sites, SQL predicates ---
+ ("X1", M, "if item.Outcome == OutcomeReplayed && opt.DryRun {", "if item.Outcome == OutcomeReplayed {", DLQ,
+  "^TestReplayParkDryRun$", False, "tally also in real runs (drop && opt.DryRun)"),
+ ("X2", S, "WHERE p.dlq_topic = $1 AND p.event_id = $2), '-infinity')", "WHERE p.dlq_topic = $1), '-infinity')", DLQ,
+  "^TestReplayCountUnpark_Integration$", True, "count: any event's unpark resets E's count"),
+ ("X3", S, "WHERE p.dlq_topic = $1 AND p.event_id = $2), '-infinity')", "WHERE p.event_id = $2), '-infinity')", DLQ,
+  "^TestReplayCountUnpark_Integration$", True, "count: E's unpark in another DLQ topic resets it"),
+ ("X4", S, "WHERE l.dlq_topic = $1 AND l.event_id = $2 AND l.outcome = 'replayed'", "WHERE l.event_id = $2 AND l.outcome = 'replayed'", DLQ,
+  "^TestReplayCountUnpark_Integration$", True, "count: drop dlq_topic"),
+ ("X5", S, "WHERE dlq_topic = $1 AND unparked_at IS NULL AND ($2 = '' OR event_id = $2)", "WHERE dlq_topic = $1 AND ($2 = '' OR event_id = $2)", DLQ,
+  "^TestParkedStore_Integration$", True, "Parked lists unparked rows"),
+ ("X6", S, "ORDER BY parked_at DESC, partition DESC, dlq_offset DESC", "ORDER BY parked_at, partition, dlq_offset", DLQ,
+  "^TestParkedStore_Integration$", True, "Parked oldest first"),
+ ("X7", S, "WHERE dlq_topic = $1 AND event_id = $2 AND unparked_at IS NULL`, r.DLQTopic, r.EventID)", "WHERE dlq_topic = $1 AND unparked_at IS NULL`, r.DLQTopic)", DLQ,
+  "^TestParkedStore_Integration$", True, "MarkUnparked unparks every event of the topic"),
+ ("X8", S, "		if tag.RowsAffected() == 0 {", "		if false && tag.RowsAffected() == 0 {", DLQ,
+  "^TestReplayCountUnpark_Integration$", True, "MarkUnparked: no 0-rows check"),
+ ("X9", S, """				ON CONFLICT (dlq_topic, partition, dlq_offset) DO NOTHING`,
+				r.DLQTopic, r.Partition, r.Offset, r.EventID, r.TargetTopic""", """				`,
+				r.DLQTopic, r.Partition, r.Offset, r.EventID, r.TargetTopic""", DLQ,
+  "^TestParkedStore_Integration$", True, "parked INSERT without ON CONFLICT"),
+ ("X10", M, """		if !seen[r.EventID] {
+			seen[r.EventID] = true""", """		if true {
+			seen[r.EventID] = true""", CMD,
+  "^TestDLQParkedCLI$", False, "dlq parked: no one-line-per-event dedupe"),
+ ("X11", M, "rs.PaperID, rs.ErrorType, rs.Replays = env.PaperID, r.Payload.ErrorType, item.Replays",
+  "rs.PaperID, rs.Replays = env.PaperID, item.Replays", DLQ,
+  "^TestReplayParking$/^latest_error_type_recorded$", False, "parked row without error_type"),
+ ("X12", M, "if w, ok := wm[newest.Partition]; !ok || newest.Offset < w.Low || newest.Offset >= w.High {",
+  "if w, ok := wm[newest.Partition]; !ok || newest.Offset >= w.High {", DLQ,
+  "^TestUnparkExpiredAndCancel$", False, "unpark: no retention (Low) check"),
+ ("X13", M, """	if err := m.store.MarkUnparked(context.WithoutCancel(ctx), Resolution""", """	if err := m.store.MarkUnparked(ctx, Resolution""", DLQ,
+  "^TestUnparkExpiredAndCancel$", False, "unpark commit not WithoutCancel"),
+ ("X14", C, "shellQuote(topic), shellQuote(it.EventID)", "topic, it.EventID", CMD,
+  "^TestDLQParkRoundTrip$", False, "PARKED line: no shell quoting"),
+ ("X15", M, "if opt.MaxReplays < 0 {", "if false && opt.MaxReplays < 0 {", DLQ,
+  "^TestReplayParkCountErrorStops$", False, "negative --max-replays accepted"),
+]
+
+def run(cwd, args, env):
+    p = subprocess.run(args, cwd=cwd, env=env, capture_output=True, text=True, timeout=600)
+    return p.returncode, p.stdout + p.stderr
+
+def verdict(rc, out):
+    if rc == 0:
+        return "survived"
+    if re.search(r"\[build failed\]|\[setup failed\]|cannot use|undefined:|declared and not used|syntax error", out):
+        return "INVALID"
+    return "killed"
+
+def failing(out):
+    return sorted(set(re.findall(r"--- FAIL: (\S+)", out)))
+
+env = dict(os.environ)
+rows = []
+for mid, path, old, new, pkg, pat, integ, desc in MUTANTS:
+    if ONLY and mid not in ONLY:
+        continue
+    src = open(os.path.join(HEAD, path)).read()
+    n = src.count(old)
+    if n != 1:
+        rows.append((mid, desc, f"ANCHOR x{n}", "", "", "", ""))
+        continue
+    if os.path.exists(WORK):
+        shutil.rmtree(WORK)
+    shutil.copytree(HEAD, WORK, symlinks=True)
+    open(os.path.join(WORK, path), "w").write(src.replace(old, new))
+    diff = subprocess.run(["diff", "-u", os.path.join(HEAD, path), os.path.join(WORK, path)], capture_output=True, text=True).stdout
+    vet_rc, vet_out = run(WORK, ["go", "vet", "-tags", "integration", "./internal/dlq/", "./cmd/arxivlens/"], env)
+    if vet_rc != 0:
+        rows.append((mid, desc, "INVALID", "INVALID", "INVALID", vet_out.strip().splitlines()[-1], diff))
+        continue
+    u_rc, u_out = run(WORK, ["go", "test", "-count=1", DLQ, CMD], env)
+    f_rc, f_out = run(WORK, ["go", "test", "-tags", "integration", "-count=1", DLQ, CMD], env)
+    n_args = ["go", "test", "-count=1", "-v", "-run", pat, pkg]
+    if integ:
+        n_args[2:2] = ["-tags", "integration"]
+    n_rc, n_out = run(WORK, n_args, env)
+    ran = len(re.findall(r"--- (PASS|FAIL): ", n_out))
+    named = verdict(n_rc, n_out) + ("" if ran else " (NO TEST RAN)")
+    rows.append((mid, desc, verdict(u_rc, u_out), verdict(f_rc, f_out), named,
+                 " ".join(failing(f_out))[:160], diff))
+
+print(f"{'id':5} {'unit (no PG)':13} {'full (+PG16)':13} {'named test':22} description")
+for mid, desc, u, f, nm, fails, _ in rows:
+    print(f"{mid:5} {u:13} {f:13} {nm:22} {desc}")
+print("\n--- failing tests per mutant (full suite) ---")
+for mid, desc, u, f, nm, fails, _ in rows:
+    print(f"{mid}: {fails}")
+print("\n--- mutant diffs ---")
+for mid, desc, u, f, nm, fails, diff in rows:
+    print(f"===== {mid}: {desc}\n{diff}")
+===== probe/fixcheck.sh
+#!/bin/bash
+# X13 fix check: the PR's own TestUnparkExpiredAndCancel with fakeStore.MarkUnparked returning ctx.Err() (as
+# fakeStore.MarkResolved already does), on the head and on mutant X13.
+Q=/tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1
+export PATH=/usr/local/go1.25.1/bin:$PATH GOFLAGS=-mod=mod GOPROXY=off GOTOOLCHAIN=local
+for v in head X13; do
+  W=$(mktemp -d $Q/fix-work.XXXX); cp -r $Q/head/. $W
+  python3 - "$W" <<'P'
+import sys
+p = sys.argv[1] + "/internal/dlq/manager_test.go"; s = open(p).read()
+old = "func (s *fakeStore) MarkUnparked(_ context.Context, r Resolution) error {\n"
+new = "func (s *fakeStore) MarkUnparked(ctx context.Context, r Resolution) error {\n\tif err := ctx.Err(); err != nil { // like pgx (QA fix check)\n\t\treturn err\n\t}\n"
+assert s.count(old) == 1; open(p, "w").write(s.replace(old, new))
+P
+  if [ $v = X13 ]; then sed -i 's/if err := m.store.MarkUnparked(context.WithoutCancel(ctx), Resolution/if err := m.store.MarkUnparked(ctx, Resolution/' $W/internal/dlq/manager.go; fi
+  echo "## $v + fake honours ctx:"; (cd $W && go test -count=1 -run '^TestUnparkExpiredAndCancel$' ./internal/dlq/ 2>&1 | grep -E -- '--- FAIL|cancel after ack|^ok|^FAIL' | cut -c1-220)
+done
+===== probe/qa_probe_integration_test.go
+//go:build integration
+
+// QA B-DLQ2 r1 behaviour probes (scratch only, never pushed). Real PGStore on local PG16, fake Kafka from manager_test.go.
+package dlq
+
+import (
+	"context"
+	"fmt"
+	"testing"
+	"time"
+)
+
+// X2/X3: an unpark of ANOTHER event (F) in the same topic, or of E in ANOTHER DLQ topic, must not reset E's count.
+func TestQAProbeCountIdentity_Integration(t *testing.T) {
+	topic := fmt.Sprintf("it.dlq.qaprobe.%d", time.Now().UnixNano())
+	other := topic + ".other"
+	s, ctx := NewPGStore(pgIT(t, topic)), context.Background()
+	pgIT(t, other)
+	for i := 0; i < 3; i++ {
+		_ = s.MarkResolved(ctx, Resolution{DLQTopic: topic, Partition: 0, Offset: int64(i), Outcome: OutcomeReplayed, EventID: "E"})
+	}
+	_ = s.MarkResolved(ctx, Resolution{DLQTopic: topic, Partition: 1, Offset: 0, Outcome: OutcomeParked, TargetTopic: "x", EventID: "F", Replays: 3})
+	_ = s.MarkResolved(ctx, Resolution{DLQTopic: other, Partition: 0, Offset: 0, Outcome: OutcomeParked, TargetTopic: "x", EventID: "E", Replays: 3})
+	before, _ := s.ReplayCount(ctx, topic, "E")
+	time.Sleep(10 * time.Millisecond)
+	if err := s.MarkUnparked(ctx, Resolution{DLQTopic: topic, Partition: 1, Offset: 0, TargetTopic: "x", EventID: "F"}); err != nil {
+		t.Fatal(err)
+	}
+	afterF, _ := s.ReplayCount(ctx, topic, "E")
+	if err := s.MarkUnparked(ctx, Resolution{DLQTopic: other, Partition: 0, Offset: 0, TargetTopic: "x", EventID: "E"}); err != nil {
+		t.Fatal(err)
+	}
+	afterOther, _ := s.ReplayCount(ctx, topic, "E")
+	t.Logf("PROBE count(E): before=%d after F's unpark=%d after E's unpark in %s=%d (want 3 3 3)", before, afterF, other, afterOther)
+	if before != 3 || afterF != 3 || afterOther != 3 {
+		t.Errorf("E's count changed by an unrelated unpark: %d %d %d", before, afterF, afterOther)
+	}
+}
+
+// X13: a Ctrl-C right after unpark's publish ack, with the REAL store: the unpark must still be recorded.
+func TestQAProbeUnparkCancel_Integration(t *testing.T) {
+	topic := fmt.Sprintf("it.dlq.qaprobe2.%d", time.Now().UnixNano())
+	s := NewPGStore(pgIT(t, topic))
+	if err := s.MarkResolved(context.Background(), Resolution{DLQTopic: topic, Partition: 0, Offset: 2, Outcome: OutcomeParked, TargetTopic: "papers.downloaded", EventID: "E", Replays: 3}); err != nil {
+		t.Fatal(err)
+	}
+	r := withEvent(dlqTopic(map[int32]string{0: "AAA"}), "E", 1, 2)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	pub := &fakePublisher{acked: cancel}
+	_, err := NewManager(r, pub, s).Unpark(ctx, topic, "E", false)
+	left, _ := s.Parked(context.Background(), topic, "E")
+	n, _ := s.ReplayCount(context.Background(), topic, "E")
+	t.Logf("PROBE unpark with cancel after ack: err=%v publishes=%d still-parked=%d count=%d (want nil 1 0 1)", err, pub.calls, len(left), n)
+	if err != nil || pub.calls != 1 || len(left) != 0 || n != 1 {
+		t.Errorf("published but the unpark was not recorded")
+	}
+}
+===== probe/run.sh
+#!/bin/bash
+# usage: run.sh <head | mutant id from mutants.py>: fresh copy of the head, apply that mutant (same table as mutants.py),
+# add the probe test, run it on local PG16.
+Q=/tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1
+export PATH=/usr/local/go1.25.1/bin:$PATH GOFLAGS=-mod=mod GOPROXY=off GOTOOLCHAIN=local DATABASE_URL='postgres://postgres@/qa?host=/tmp/qdlq2.c917&port=55437'
+W=$(mktemp -d $Q/probe-work.XXXX); cp -r $Q/head/. $W
+if [ "$1" != head ]; then
+python3 -c "
+ns={}; exec(open('$Q/mutants.py').read().split('def run(')[0].replace('HEAD, WORK = sys.argv[1], sys.argv[2]','').replace('ONLY = set(sys.argv[3:])',''), ns)
+for m in ns['MUTANTS']:
+    if m[0]=='$1':
+        p='$W/'+m[1]; s=open(p).read(); assert s.count(m[2])==1; open(p,'w').write(s.replace(m[2],m[3])); print('applied', m[0], m[7])
+"
+fi
+cp $Q/probe/qa_probe_integration_test.go $W/internal/dlq/
+cd $W && go test -tags integration -count=1 -v -run 'QAProbe' ./internal/dlq/ 2>&1 | grep -E 'PROBE|--- |^ok|^FAIL'
+===== quote/go.mod
+module quoteprobe
+go 1.24
+===== quote/main.go
+package main
+import ("fmt"; "os"; "os/exec"; "regexp"; "strings")
+// shellSafe matches arguments that need no quoting in a POSIX shell (every ULID and topic name).
+var shellSafe = regexp.MustCompile(`^[A-Za-z0-9._:/-]+$`)
+
+// shellQuote prints s so that pasting it into a POSIX shell gives back s: bare when safe, else single-quoted.
+func shellQuote(s string) string {
+	if shellSafe.MatchString(s) {
+		return s
+	}
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+func main() {
+	bad := 0
+	for _, s := range []string{"papers.downloaded.dlq", "01JDLQ2PARK00000000000000", "my dlq", "it's E 1", "a'b''c", "$(touch /tmp/pwned)", "x;rm -rf y", "back\\slash", "tab\there", "new\nline", "*glob?", "~home", "-dash", "", "é unicode", "`tick`", "!bang"} {
+		line := "printf '%s\\n' " + shellQuote(s)
+		out, err := exec.Command("bash", "-c", line).Output()
+		got := strings.TrimSuffix(string(out), "\n")
+		ok := err == nil && got == s
+		if !ok { bad++ }
+		fmt.Printf("%-5v in=%q printed=%s shell-got=%q\n", ok, s, shellQuote(s), got)
+	}
+	fmt.Printf("%d mismatches\n", bad)
+	if bad > 0 { os.Exit(1) }
+}
+===== mkcopy.sh (replace lines to pinned GitHub clones)
+#!/bin/bash
+# usage: mkcopy.sh <srcdir> <dst> : copy tree (no .git) and add replace directives to pinned GitHub clones
+set -e
+rm -rf "$2"; mkdir -p "$2"; (cd "$1" && tar --exclude=.git --exclude=frontend --exclude=node_modules -cf - .) | (cd "$2" && tar xf -)
+cat >> "$2/go.mod" <<R
+replace (
+	github.com/jackc/pgx/v5 => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/pgx
+	github.com/minio/minio-go/v7 => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/minio-go
+	github.com/oklog/ulid/v2 => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/ulid
+	github.com/spf13/cobra => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/cobra
+	github.com/twmb/franz-go => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/franz-go
+	github.com/twmb/franz-go/pkg/kmsg => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/kmsg/pkg/kmsg
+	github.com/cespare/xxhash/v2 => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/xxhash
+	github.com/dustin/go-humanize => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/go-humanize
+	github.com/go-logr/logr => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/logr
+	github.com/go-logr/stdr => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/stdr
+	github.com/goccy/go-json => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/go-json
+	github.com/google/uuid => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/uuid
+	github.com/inconshreveable/mousetrap => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/mousetrap
+	github.com/jackc/pgpassfile => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/pgpassfile
+	github.com/jackc/pgservicefile => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/pgservicefile
+	github.com/jackc/puddle/v2 => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/puddle
+	github.com/klauspost/compress => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/compress
+	github.com/klauspost/cpuid/v2 => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/cpuid
+	github.com/minio/md5-simd => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/md5-simd
+	github.com/pierrec/lz4/v4 => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/lz4
+	github.com/rs/xid => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/xid
+	github.com/spf13/pflag => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/pflag
+	go.opentelemetry.io/auto/sdk => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/otel-auto/sdk
+	go.opentelemetry.io/otel => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/otel
+	go.opentelemetry.io/otel/metric => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/otel/metric
+	go.opentelemetry.io/otel/sdk => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/otel/sdk
+	go.opentelemetry.io/otel/trace => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/otel/trace
+	golang.org/x/crypto => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/crypto
+	golang.org/x/net => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/net
+	golang.org/x/sync => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/sync
+	golang.org/x/sys => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/sys
+	golang.org/x/text => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/text
+	gopkg.in/ini.v1 => /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/mods/ini
+)
+R
+
+[exit code 0]

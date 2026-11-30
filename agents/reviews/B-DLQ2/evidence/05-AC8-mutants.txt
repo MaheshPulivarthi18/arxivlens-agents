@@ -1,0 +1,473 @@
+$ python3 mutants.py <head copy> <work>  (sources: 08-harness-sources.txt)
+id    unit (no PG)  full (+PG16)  named test             description
+M1    killed        killed        killed                 threshold >= -> >
+M1b   survived      killed        killed                 count SQL >= -> > (unpark row not try 1 of N)
+M2    survived      killed        killed                 count ignores unparked_at
+M3    survived      killed        killed                 Resolved without parked offsets
+M4    killed        killed        killed                 park a filter-skipped record
+M5    killed        killed        killed                 parked counts toward --limit
+M6    killed        killed        killed                 park in two writes (row, then checkpoint)
+M6i   survived      killed        killed                 parked INSERT outside the checkpoint tx
+M7    killed        killed        killed                 unpark without the lock
+M8    killed        killed        killed                 unpark publishes the oldest copy
+M9    killed        killed        killed                 MaxReplays 0 parks
+M10   killed        killed        killed                 unpark writes before Publish
+M11   killed        killed        killed                 drop unpark identity guard
+M12   killed        killed        killed                 drop the dry-run tally
+M13   killed        killed        killed                 ReplayCount error treated as 0
+X1    killed        killed        killed                 tally also in real runs (drop && opt.DryRun)
+X2    survived      survived      survived               count: any event's unpark resets E's count
+X3    survived      survived      survived               count: E's unpark in another DLQ topic resets it
+X4    survived      killed        killed                 count: drop dlq_topic
+X5    survived      killed        killed                 Parked lists unparked rows
+X6    survived      killed        killed                 Parked oldest first
+X7    survived      killed        killed                 MarkUnparked unparks every event of the topic
+X8    survived      killed        killed                 MarkUnparked: no 0-rows check
+X9    survived      killed        killed                 parked INSERT without ON CONFLICT
+X10   killed        killed        killed                 dlq parked: no one-line-per-event dedupe
+X11   killed        killed        killed                 parked row without error_type
+X12   killed        killed        killed                 unpark: no retention (Low) check
+X13   survived      survived      survived               unpark commit not WithoutCancel
+X14   killed        killed        killed                 PARKED line: no shell quoting
+X15   killed        killed        killed                 negative --max-replays accepted
+
+--- failing tests per mutant (full suite) ---
+M1: TestDLQParkRoundTrip TestDLQParkRoundTrip/01JDLQ2PARK00000000000000 TestDLQParkRoundTrip/it's_E_1 TestReplayCountUnpark_Integration TestReplayParkAtomic TestRep
+M1b: TestReplayCountUnpark_Integration
+M2: TestReplayCountUnpark_Integration
+M3: TestParkedStore_Integration
+M4: TestReplayParkCheckpoint TestReplayParkCheckpoint/filter-skipped_before_parked_still_pins
+M5: TestReplayParkCheckpoint TestReplayParkCheckpoint/limit_1_with_parked_first_publishes_1 TestReplayParkCheckpoint/parked_mid-partition_does_not_pin;_next_run_pub
+M6: TestReplayParkAtomic
+M6i: TestMarkParkedAtomic_Integration
+M7: TestDLQUnparkCLI TestDLQUnparkCLI/lock_held TestDLQUnparkCLI/parked_copy_decodes_to_another_event_id TestDLQUnparkCLI/publish_fails_→_still_parked,_no_log_row,_
+M8: TestDLQParkRoundTrip TestDLQParkRoundTrip/01JDLQ2PARK00000000000000 TestDLQParkRoundTrip/it's_E_1 TestDLQUnparkCLI TestDLQUnparkCLI/dry_run_takes_no_lock_and_wr
+M9: TestReplayCommitSurvivesCancel TestReplayCrashAfterPublish TestReplayCrashAfterPublish/AAAAA TestReplayCrashAfterPublish/AARAA TestReplayDryRun TestReplayExpire
+M10: TestDLQUnparkCLI TestDLQUnparkCLI/publish_fails_→_still_parked,_no_log_row,_exit_1
+M11: TestDLQUnparkCLI TestDLQUnparkCLI/parked_copy_decodes_to_another_event_id
+M12: TestDLQParkRoundTrip TestDLQParkRoundTrip/01JDLQ2PARK00000000000000 TestDLQParkRoundTrip/it's_E_1 TestReplayParkDryRun TestReplayParkDryRun/tally_row
+M13: TestReplayParkCountErrorStops
+X1: TestDLQParkRoundTrip TestDLQParkRoundTrip/01JDLQ2PARK00000000000000 TestDLQParkRoundTrip/it's_E_1 TestReplayParkDryRun TestReplayParkDryRun/tally_row
+X2: 
+X3: 
+X4: TestReplayCountUnpark_Integration
+X5: TestParkedStore_Integration
+X6: TestParkedStore_Integration
+X7: TestParkedStore_Integration
+X8: TestReplayCountUnpark_Integration
+X9: TestParkedStore_Integration
+X10: TestDLQParkedCLI
+X11: TestReplayParking TestReplayParking/3_prior_rows_parks TestReplayParking/latest_error_type_recorded
+X12: TestUnparkExpiredAndCancel
+X13: 
+X14: TestDLQParkRoundTrip TestDLQParkRoundTrip/it's_E_1
+X15: TestReplayParkCountErrorStops
+
+--- mutant diffs ---
+===== M1: threshold >= -> >
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/manager.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/manager.go	2026-11-30 20:48:42.562402851 +0530
+@@ -372,7 +372,7 @@
+ 						stepErr = fmt.Errorf("dlq: count replays of %s at %d/%d (nothing published): %w", env.EventID, p, r.Offset, storeError(err))
+ 						return false
+ 					}
+-					if item.Replays = n + res.tally[env.EventID]; item.Replays >= opt.MaxReplays {
++					if item.Replays = n + res.tally[env.EventID]; item.Replays > opt.MaxReplays {
+ 						item.Outcome = OutcomeParked
+ 					}
+ 				}
+
+===== M1b: count SQL >= -> > (unpark row not try 1 of N)
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/store.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/store.go	2026-11-30 20:48:47.774427130 +0530
+@@ -133,7 +133,7 @@
+ 	err := s.pool.QueryRow(ctx, `
+ 		SELECT count(*) FROM dlq_replay_log l
+ 		WHERE l.dlq_topic = $1 AND l.event_id = $2 AND l.outcome = 'replayed'
+-		  AND l.resolved_at >= coalesce((SELECT max(p.unparked_at) FROM dlq_replay_parked p
++		  AND l.resolved_at > coalesce((SELECT max(p.unparked_at) FROM dlq_replay_parked p
+ 		                                 WHERE p.dlq_topic = $1 AND p.event_id = $2), '-infinity')`, dlqTopic, eventID).Scan(&n)
+ 	if err != nil {
+ 		return 0, fmt.Errorf("count dlq_replay_log: %w", err)
+
+===== M2: count ignores unparked_at
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/store.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/store.go	2026-11-30 20:48:56.317817018 +0530
+@@ -132,9 +132,7 @@
+ 	var n int
+ 	err := s.pool.QueryRow(ctx, `
+ 		SELECT count(*) FROM dlq_replay_log l
+-		WHERE l.dlq_topic = $1 AND l.event_id = $2 AND l.outcome = 'replayed'
+-		  AND l.resolved_at >= coalesce((SELECT max(p.unparked_at) FROM dlq_replay_parked p
+-		                                 WHERE p.dlq_topic = $1 AND p.event_id = $2), '-infinity')`, dlqTopic, eventID).Scan(&n)
++		WHERE l.dlq_topic = $1 AND l.event_id = $2 AND l.outcome = 'replayed'`, dlqTopic, eventID).Scan(&n)
+ 	if err != nil {
+ 		return 0, fmt.Errorf("count dlq_replay_log: %w", err)
+ 	}
+
+===== M3: Resolved without parked offsets
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/store.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/store.go	2026-11-30 20:49:02.221489565 +0530
+@@ -80,8 +80,7 @@
+ // Resolved: the union of logged and parked offsets (B-DLQ2 Q4). A parked offset stays resolved after an unpark.
+ func (s *PGStore) Resolved(ctx context.Context, dlqTopic string, p int32, from int64) (map[int64]bool, error) {
+ 	rows, err := s.pool.Query(ctx, `
+-		SELECT dlq_offset FROM dlq_replay_log WHERE dlq_topic = $1 AND partition = $2 AND dlq_offset >= $3
+-		UNION SELECT dlq_offset FROM dlq_replay_parked WHERE dlq_topic = $1 AND partition = $2 AND dlq_offset >= $3`, dlqTopic, p, from)
++		SELECT dlq_offset FROM dlq_replay_log WHERE dlq_topic = $1 AND partition = $2 AND dlq_offset >= $3`, dlqTopic, p, from)
+ 	if err != nil {
+ 		return nil, fmt.Errorf("read dlq_replay_log/dlq_replay_parked: %w", err)
+ 	}
+
+===== M4: park a filter-skipped record
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/manager.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/manager.go	2026-11-30 20:49:07.950783392 +0530
+@@ -361,7 +361,7 @@
+ 			}
+ 			var ok bool
+ 			if env, item.Reason, ok = replayEnvelope(*r.Payload, item.Target, source{topic, p, r.Offset, r.Timestamp}); ok {
+-				if opt.ErrorType != "" && !strings.EqualFold(r.Payload.ErrorType, opt.ErrorType) {
++				if n, _ := m.store.ReplayCount(ctx, topic, env.EventID); opt.ErrorType != "" && !strings.EqualFold(r.Payload.ErrorType, opt.ErrorType) && !(opt.MaxReplays > 0 && n >= opt.MaxReplays) {
+ 					contiguous = false // filtered out: no row, stays eligible, pins the checkpoint (design Q6)
+ 					return true
+ 				}
+
+===== M5: parked counts toward --limit
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/manager.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/manager.go	2026-11-30 20:49:14.031330278 +0530
+@@ -403,7 +403,7 @@
+ 		} else if item.Outcome == OutcomeParked {
+ 			res.Parked++
+ 		}
+-		done = opt.Limit > 0 && res.Published >= opt.Limit
++		done = opt.Limit > 0 && res.Published+res.Parked >= opt.Limit
+ 		return !done
+ 	})
+ 	if err == nil {
+
+===== M6: park in two writes (row, then checkpoint)
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/manager.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/manager.go	2026-11-30 20:49:19.165396195 +0530
+@@ -394,6 +394,12 @@
+ 		if item.Outcome == OutcomeParked {
+ 			rs.PaperID, rs.ErrorType, rs.Replays = env.PaperID, r.Payload.ErrorType, item.Replays
+ 		}
++		if item.Outcome == OutcomeParked && !opt.DryRun {
++			if stepErr = m.store.MarkResolved(context.WithoutCancel(ctx), rs); stepErr != nil {
++				return false
++			}
++			rs.Outcome = ""
++		}
+ 		if stepErr = mark(rs); stepErr != nil {
+ 			return false
+ 		}
+
+===== M6i: parked INSERT outside the checkpoint tx
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/store.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/store.go	2026-11-30 20:49:24.910783236 +0530
+@@ -97,7 +97,7 @@
+ func (s *PGStore) MarkResolved(ctx context.Context, r Resolution) error {
+ 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+ 		if r.Outcome == OutcomeParked {
+-			if _, err := tx.Exec(ctx, `
++			if _, err := s.pool.Exec(ctx, `
+ 				INSERT INTO dlq_replay_parked (dlq_topic, partition, dlq_offset, event_id, target_topic, paper_id, error_type, replays)
+ 				VALUES ($1, $2, $3, $4, $5, NULLIF($6, ''), NULLIF($7, ''), $8)
+ 				ON CONFLICT (dlq_topic, partition, dlq_offset) DO NOTHING`,
+
+===== M7: unpark without the lock
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/manager.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/manager.go	2026-11-30 20:49:30.718828191 +0530
+@@ -456,7 +456,7 @@
+ 	if m.reader == nil || m.store == nil || (m.pub == nil && !dryRun) {
+ 		return res, errors.New("dlq: Unpark needs a Reader, a Store and (unless --dry-run) a Publisher")
+ 	}
+-	if !dryRun {
++	if false && !dryRun {
+ 		unlock, ok, holder, err := m.store.TryLock(ctx, topic)
+ 		if err != nil {
+ 			return res, storeError(err)
+
+===== M8: unpark publishes the oldest copy
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/manager.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/manager.go	2026-11-30 20:49:39.051551010 +0530
+@@ -473,7 +473,7 @@
+ 	if len(rows) == 0 {
+ 		return res, fmt.Errorf("no parked record for event_id %s in %s", eventID, topic)
+ 	}
+-	newest := rows[0]
++	newest := rows[len(rows)-1]
+ 	res = UnparkResult{Partition: newest.Partition, Offset: newest.Offset, EventID: eventID}
+ 	wm, err := m.reader.Watermarks(ctx, topic)
+ 	if errors.Is(err, kerr.UnknownTopicOrPartition) {
+
+===== M9: MaxReplays 0 parks
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/manager.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/manager.go	2026-11-30 20:49:47.345123687 +0530
+@@ -366,7 +366,7 @@
+ 					return true
+ 				}
+ 				item.Outcome, item.EventID = OutcomeReplayed, env.EventID
+-				if opt.MaxReplays > 0 { // park after the filter, before Publish (B-DLQ2 Q5)
++				if opt.MaxReplays >= 0 { // park after the filter, before Publish (B-DLQ2 Q5)
+ 					n, err := m.store.ReplayCount(ctx, topic, env.EventID)
+ 					if err != nil {
+ 						stepErr = fmt.Errorf("dlq: count replays of %s at %d/%d (nothing published): %w", env.EventID, p, r.Offset, storeError(err))
+
+===== M10: unpark writes before Publish
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/manager.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/manager.go	2026-11-30 20:49:53.073364330 +0530
+@@ -505,14 +505,13 @@
+ 	if dryRun {
+ 		return res, nil
+ 	}
+-	if err := m.pub.Publish(ctx, res.Target, env); err != nil {
+-		return res, fmt.Errorf("dlq: publish %d/%d to %s (still parked): %w", newest.Partition, newest.Offset, res.Target, err)
+-	}
+-	// WithoutCancel: a Ctrl-C right after the ack still records it.
+ 	if err := m.store.MarkUnparked(context.WithoutCancel(ctx), Resolution{DLQTopic: topic, Partition: newest.Partition,
+ 		Offset: newest.Offset, Outcome: OutcomeReplayed, TargetTopic: res.Target, EventID: eventID}); err != nil {
+ 		return res, fmt.Errorf("dlq: unpark %s after publishing %d/%d (still parked; a second unpark publishes it again): %w",
+ 			eventID, newest.Partition, newest.Offset, storeError(err))
+ 	}
++	if err := m.pub.Publish(ctx, res.Target, env); err != nil {
++		return res, fmt.Errorf("dlq: publish %d/%d to %s (still parked): %w", newest.Partition, newest.Offset, res.Target, err)
++	}
+ 	return res, nil
+ }
+
+===== M11: drop unpark identity guard
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/manager.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/manager.go	2026-11-30 20:49:59.322915780 +0530
+@@ -499,7 +499,7 @@
+ 	if !ok {
+ 		return res, fmt.Errorf("dlq: parked copy %d/%d of %s is unreplayable (%s); nothing published", newest.Partition, newest.Offset, eventID, reason)
+ 	}
+-	if env.EventID != eventID { // identity guard: never publish (and unpark) a different event
++	if false && env.EventID != eventID { // identity guard: never publish (and unpark) a different event
+ 		return res, fmt.Errorf("dlq: parked copy %d/%d decodes to event_id %q, not %s; nothing published", newest.Partition, newest.Offset, env.EventID, eventID)
+ 	}
+ 	if dryRun {
+
+===== M12: drop the dry-run tally
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/manager.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/manager.go	2026-11-30 20:50:05.244536854 +0530
+@@ -382,7 +382,7 @@
+ 			if res.tally == nil {
+ 				res.tally = map[string]int{}
+ 			}
+-			res.tally[item.EventID]++
++			_ = res.tally
+ 		}
+ 		if item.Outcome == OutcomeReplayed && !opt.DryRun {
+ 			if stepErr = m.pub.Publish(ctx, item.Target, env); stepErr != nil {
+
+===== M13: ReplayCount error treated as 0
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/manager.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/manager.go	2026-11-30 20:50:10.963479584 +0530
+@@ -368,7 +368,7 @@
+ 				item.Outcome, item.EventID = OutcomeReplayed, env.EventID
+ 				if opt.MaxReplays > 0 { // park after the filter, before Publish (B-DLQ2 Q5)
+ 					n, err := m.store.ReplayCount(ctx, topic, env.EventID)
+-					if err != nil {
++					if false && err != nil {
+ 						stepErr = fmt.Errorf("dlq: count replays of %s at %d/%d (nothing published): %w", env.EventID, p, r.Offset, storeError(err))
+ 						return false
+ 					}
+
+===== X1: tally also in real runs (drop && opt.DryRun)
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/manager.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/manager.go	2026-11-30 20:50:16.873205578 +0530
+@@ -378,7 +378,7 @@
+ 				}
+ 			}
+ 		}
+-		if item.Outcome == OutcomeReplayed && opt.DryRun {
++		if item.Outcome == OutcomeReplayed {
+ 			if res.tally == nil {
+ 				res.tally = map[string]int{}
+ 			}
+
+===== X2: count: any event's unpark resets E's count
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/store.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/store.go	2026-11-30 20:50:22.091306301 +0530
+@@ -134,7 +134,7 @@
+ 		SELECT count(*) FROM dlq_replay_log l
+ 		WHERE l.dlq_topic = $1 AND l.event_id = $2 AND l.outcome = 'replayed'
+ 		  AND l.resolved_at >= coalesce((SELECT max(p.unparked_at) FROM dlq_replay_parked p
+-		                                 WHERE p.dlq_topic = $1 AND p.event_id = $2), '-infinity')`, dlqTopic, eventID).Scan(&n)
++		                                 WHERE p.dlq_topic = $1), '-infinity')`, dlqTopic, eventID).Scan(&n)
+ 	if err != nil {
+ 		return 0, fmt.Errorf("count dlq_replay_log: %w", err)
+ 	}
+
+===== X3: count: E's unpark in another DLQ topic resets it
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/store.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/store.go	2026-11-30 20:50:27.628750750 +0530
+@@ -134,7 +134,7 @@
+ 		SELECT count(*) FROM dlq_replay_log l
+ 		WHERE l.dlq_topic = $1 AND l.event_id = $2 AND l.outcome = 'replayed'
+ 		  AND l.resolved_at >= coalesce((SELECT max(p.unparked_at) FROM dlq_replay_parked p
+-		                                 WHERE p.dlq_topic = $1 AND p.event_id = $2), '-infinity')`, dlqTopic, eventID).Scan(&n)
++		                                 WHERE p.event_id = $2), '-infinity')`, dlqTopic, eventID).Scan(&n)
+ 	if err != nil {
+ 		return 0, fmt.Errorf("count dlq_replay_log: %w", err)
+ 	}
+
+===== X4: count: drop dlq_topic
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/store.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/store.go	2026-11-30 20:50:33.610863180 +0530
+@@ -132,7 +132,7 @@
+ 	var n int
+ 	err := s.pool.QueryRow(ctx, `
+ 		SELECT count(*) FROM dlq_replay_log l
+-		WHERE l.dlq_topic = $1 AND l.event_id = $2 AND l.outcome = 'replayed'
++		WHERE l.event_id = $2 AND l.outcome = 'replayed'
+ 		  AND l.resolved_at >= coalesce((SELECT max(p.unparked_at) FROM dlq_replay_parked p
+ 		                                 WHERE p.dlq_topic = $1 AND p.event_id = $2), '-infinity')`, dlqTopic, eventID).Scan(&n)
+ 	if err != nil {
+
+===== X5: Parked lists unparked rows
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/store.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/store.go	2026-11-30 20:50:39.074870290 +0530
+@@ -146,7 +146,7 @@
+ 	rows, err := s.pool.Query(ctx, `
+ 		SELECT partition, dlq_offset, event_id, target_topic, coalesce(paper_id, ''), coalesce(error_type, ''), replays, parked_at
+ 		FROM dlq_replay_parked
+-		WHERE dlq_topic = $1 AND unparked_at IS NULL AND ($2 = '' OR event_id = $2)
++		WHERE dlq_topic = $1 AND ($2 = '' OR event_id = $2)
+ 		ORDER BY parked_at DESC, partition DESC, dlq_offset DESC`, dlqTopic, eventID)
+ 	if err != nil {
+ 		return nil, fmt.Errorf("read dlq_replay_parked: %w", err)
+
+===== X6: Parked oldest first
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/store.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/store.go	2026-11-30 20:50:46.804029899 +0530
+@@ -147,7 +147,7 @@
+ 		SELECT partition, dlq_offset, event_id, target_topic, coalesce(paper_id, ''), coalesce(error_type, ''), replays, parked_at
+ 		FROM dlq_replay_parked
+ 		WHERE dlq_topic = $1 AND unparked_at IS NULL AND ($2 = '' OR event_id = $2)
+-		ORDER BY parked_at DESC, partition DESC, dlq_offset DESC`, dlqTopic, eventID)
++		ORDER BY parked_at, partition, dlq_offset`, dlqTopic, eventID)
+ 	if err != nil {
+ 		return nil, fmt.Errorf("read dlq_replay_parked: %w", err)
+ 	}
+
+===== X7: MarkUnparked unparks every event of the topic
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/store.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/store.go	2026-11-30 20:50:54.291099055 +0530
+@@ -166,7 +166,7 @@
+ func (s *PGStore) MarkUnparked(ctx context.Context, r Resolution) error {
+ 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+ 		tag, err := tx.Exec(ctx, `UPDATE dlq_replay_parked SET unparked_at = now()
+-			WHERE dlq_topic = $1 AND event_id = $2 AND unparked_at IS NULL`, r.DLQTopic, r.EventID)
++			WHERE dlq_topic = $1 AND unparked_at IS NULL`, r.DLQTopic)
+ 		if err != nil {
+ 			return fmt.Errorf("write dlq_replay_parked: %w", err)
+ 		}
+
+===== X8: MarkUnparked: no 0-rows check
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/store.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/store.go	2026-11-30 20:51:00.455509565 +0530
+@@ -170,7 +170,7 @@
+ 		if err != nil {
+ 			return fmt.Errorf("write dlq_replay_parked: %w", err)
+ 		}
+-		if tag.RowsAffected() == 0 {
++		if false && tag.RowsAffected() == 0 {
+ 			return fmt.Errorf("no parked row left for event_id %s in %s", r.EventID, r.DLQTopic)
+ 		}
+ 		if _, err := tx.Exec(ctx, `
+
+===== X9: parked INSERT without ON CONFLICT
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/store.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/store.go	2026-11-30 20:51:06.555288553 +0530
+@@ -100,7 +100,7 @@
+ 			if _, err := tx.Exec(ctx, `
+ 				INSERT INTO dlq_replay_parked (dlq_topic, partition, dlq_offset, event_id, target_topic, paper_id, error_type, replays)
+ 				VALUES ($1, $2, $3, $4, $5, NULLIF($6, ''), NULLIF($7, ''), $8)
+-				ON CONFLICT (dlq_topic, partition, dlq_offset) DO NOTHING`,
++				`,
+ 				r.DLQTopic, r.Partition, r.Offset, r.EventID, r.TargetTopic, r.PaperID, r.ErrorType, r.Replays); err != nil {
+ 				return fmt.Errorf("write dlq_replay_parked: %w", err)
+ 			}
+
+===== X10: dlq parked: no one-line-per-event dedupe
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/manager.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/manager.go	2026-11-30 20:51:12.357941185 +0530
+@@ -433,7 +433,7 @@
+ 	var out []ParkedRecord
+ 	seen := map[string]bool{}
+ 	for _, r := range rows {
+-		if !seen[r.EventID] {
++		if true {
+ 			seen[r.EventID] = true
+ 			out = append(out, r)
+ 		}
+
+===== X11: parked row without error_type
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/manager.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/manager.go	2026-11-30 20:51:17.491566633 +0530
+@@ -392,7 +392,7 @@
+ 		}
+ 		rs := Resolution{DLQTopic: topic, Partition: p, Offset: r.Offset, Outcome: item.Outcome, TargetTopic: item.Target, EventID: item.EventID}
+ 		if item.Outcome == OutcomeParked {
+-			rs.PaperID, rs.ErrorType, rs.Replays = env.PaperID, r.Payload.ErrorType, item.Replays
++			rs.PaperID, rs.Replays = env.PaperID, item.Replays
+ 		}
+ 		if stepErr = mark(rs); stepErr != nil {
+ 			return false
+
+===== X12: unpark: no retention (Low) check
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/manager.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/manager.go	2026-11-30 20:51:22.809314797 +0530
+@@ -481,7 +481,7 @@
+ 	} else if err != nil {
+ 		return res, err
+ 	}
+-	if w, ok := wm[newest.Partition]; !ok || newest.Offset < w.Low || newest.Offset >= w.High {
++	if w, ok := wm[newest.Partition]; !ok || newest.Offset >= w.High {
+ 		return res, fmt.Errorf("dlq: parked copy %d/%d of %s expired from %s (retention); re-ingest the paper instead",
+ 			newest.Partition, newest.Offset, eventID, topic)
+ 	}
+
+===== X13: unpark commit not WithoutCancel
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/manager.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/manager.go	2026-11-30 20:51:28.083363660 +0530
+@@ -509,7 +509,7 @@
+ 		return res, fmt.Errorf("dlq: publish %d/%d to %s (still parked): %w", newest.Partition, newest.Offset, res.Target, err)
+ 	}
+ 	// WithoutCancel: a Ctrl-C right after the ack still records it.
+-	if err := m.store.MarkUnparked(context.WithoutCancel(ctx), Resolution{DLQTopic: topic, Partition: newest.Partition,
++	if err := m.store.MarkUnparked(ctx, Resolution{DLQTopic: topic, Partition: newest.Partition,
+ 		Offset: newest.Offset, Outcome: OutcomeReplayed, TargetTopic: res.Target, EventID: eventID}); err != nil {
+ 		return res, fmt.Errorf("dlq: unpark %s after publishing %d/%d (still parked; a second unpark publishes it again): %w",
+ 			eventID, newest.Partition, newest.Offset, storeError(err))
+
+===== X14: PARKED line: no shell quoting
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/cmd/arxivlens/main.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/cmd/arxivlens/main.go	2026-11-30 20:51:33.272554027 +0530
+@@ -684,7 +684,7 @@
+ 			fmt.Fprintf(out, "%d/%d  %s -> %s  event_id=%s\n", it.Partition, it.Offset, verb, it.Target, it.EventID)
+ 		} else if it.Outcome == dlq.OutcomeParked {
+ 			fmt.Fprintf(out, "%d/%d  %s  %s  (replayed %d times; unpark: arxivlens dlq unpark --topic %s --event-id %s)\n",
+-				it.Partition, it.Offset, park, it.EventID, it.Replays, shellQuote(topic), shellQuote(it.EventID))
++				it.Partition, it.Offset, park, it.EventID, it.Replays, topic, it.EventID)
+ 		} else {
+ 			unreplayable++
+ 			fmt.Fprintf(out, "%d/%d  unreplayable (%s without publishing): %s\n", it.Partition, it.Offset, resolved, it.Reason)
+
+===== X15: negative --max-replays accepted
+--- /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/head/internal/dlq/manager.go	2026-11-30 20:44:52.000000000 +0530
++++ /tmp/claude-0/-home-claude/1838ca22-8c8c-5720-87a0-446c3543938a/scratchpad/qa-B-DLQ2-r1/work/internal/dlq/manager.go	2026-11-30 20:51:38.698842706 +0530
+@@ -277,7 +277,7 @@
+ 	if m.reader == nil || m.store == nil || (m.pub == nil && !opt.DryRun) {
+ 		return res, errors.New("dlq: Replay needs a Reader, a Store and (unless --dry-run) a Publisher")
+ 	}
+-	if opt.MaxReplays < 0 {
++	if false && opt.MaxReplays < 0 {
+ 		return res, fmt.Errorf("dlq: --max-replays %d: must be >= 0 (0 = never park)", opt.MaxReplays)
+ 	}
+ 	if !opt.DryRun {
+
+
